@@ -1,0 +1,30 @@
+import os
+
+from dotenv import load_dotenv
+
+
+load_dotenv()
+
+AI_API_KEY = os.getenv("AI_API_KEY")
+AI_BASE_URL = os.getenv("AI_BASE_URL", "https://api.deepseek.com")
+AI_MODEL = os.getenv("AI_MODEL", "deepseek-chat")
+
+SEED_SCAN_LIMIT = int(os.getenv("CHAOXUN_SEED_LIMIT", "8"))
+AUTOCOMPLETE_LIMIT_PER_SEED = int(os.getenv("CHAOXUN_AUTOCOMPLETE_LIMIT", "10"))
+TREND_GEO = os.getenv("CHAOXUN_TREND_GEO", "US")
+TREND_TIMEFRAME = os.getenv("CHAOXUN_TREND_TIMEFRAME", "now 7-d")
+TREND_SLEEP_SECONDS = float(os.getenv("CHAOXUN_TREND_SLEEP_SECONDS", "1.5"))
+MIN_RISING_VALUE = int(os.getenv("CHAOXUN_MIN_RISING_VALUE", "1"))
+
+
+def build_ai_client():
+    from openai import OpenAI
+
+    if not AI_API_KEY:
+        print("未在 .env 文件中检测到 AI_API_KEY，将使用本地保底分析。")
+        return None
+
+    return OpenAI(
+        api_key=AI_API_KEY,
+        base_url=AI_BASE_URL,
+    )

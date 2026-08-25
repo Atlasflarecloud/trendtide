@@ -1,0 +1,133 @@
+"""Export CHAOXUN-V1 opportunity lists."""
+
+from __future__ import annotations
+
+import csv
+import json
+from datetime import datetime
+from html import escape
+from pathlib import Path
+
+from filter_v1 import Opportunity
+
+
+REPORTS_ROOT = Path("reports")
+FIELDS = [
+    ("keyword", "关键词"),
+    ("heat_growth", "热度涨幅"),
+    ("main_countries", "主要国家"),
+    ("is_new_word", "新词判定"),
+    ("source_query", "来源词根"),
+    ("opportunity_score", "机会分"),
+    ("search_intent", "搜索意图"),
+    ("demand_explanation", "需求解释"),
+    ("risk", "风险"),
+    ("landing_suggestion", "落地建议"),
+    ("validation_action", "今日验证动作"),
+    ("monetization", "变现方式"),
+    ("domain_check_url", "域名检查"),
+    ("trends_url", "趋势复核"),
+    ("priority", "优先级"),
+]
+
+
+def serialize_value(value) -> str:
+    if isinstance(value, list):
+        return ", ".join(str(item) for item in value)
+    return str(value)
+
+
+def build_rows(opportunities: list[Opportunity]) -> list[dict]:
+    return [
+        {field: serialize_value(getattr(item, field)) for field, _ in FIELDS}
+        for item in opportunities
+    ]
+
+
+def export_csv(path: Path, rows: list[dict]) -> None:
+    with path.open("w", newline="", encoding="utf-8-sig") as file:
+        writer = csv.DictWriter(file, fieldnames=[field for field, _ in FIELDS])
+        writer.writerow({field: label for field, label in FIELDS})
+        writer.writerows(rows)
+
+
+def export_json(path: Path, opportunities: list[Opportunity]) -> None:
+    path.write_text(
+        json.dumps([item.to_dict() for item in opportunities], ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+
+def export_html(path: Path, rows: list[dict]) -> None:
+    headers = "".join(f"<th>{escape(label)}</th>" for _, label in FIELDS)
+    body = "\n".join(
+        "<tr>" + "".join(f"<td>{escape(row[field])}</td>" for field, _ in FIELDS) + "</tr>"
+        for row in rows
+    )
+    path.write_text(
+        f"""<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>观潮需求雷达 V1</title>
+  <style>
+    body {{ font-family: Arial, "Microsoft YaHei", sans-serif; margin: 32px; color: #172026; }}
+    h1 {{ font-size: 24px; margin-bottom: 16px; }}
+    table {{ border-collapse: collapse; width: 100%; font-size: 14px; }}
+    th, td {{ border: 1px solid #d8dee4; padding: 10px; vertical-align: top; }}
+    th {{ background: #f4f7f9; text-align: left; }}
+    tr:nth-child(even) {{ background: #fbfcfd; }}
+  </style>
+</head>
+<body>
+  <h1>观潮需求雷达 V1 / CHAOXUN-V1</h1>
+  <table>
+    <thead><tr>{headers}</tr></thead>
+    <tbody>{body}</tbody>
+  </table>
+</body>
+</html>
+""",
+        encoding="utf-8",
+    )
+
+
+def export_xlsx(path: Path, rows: list[dict]) -> None:
+    try:
+        from openpyxl import Workbook
+    except ImportError:
+        print("未安装 openpyxl，跳过 xlsx 导出。")
+        return
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "机会清单"
+    sheet.append([label for _, label in FIELDS])
+    for row in rows:
+        sheet.append([row[field] for field, _ in FIELDS])
+
+    for column_cells in sheet.columns:
+        max_length = max(len(str(cell.value or "")) for cell in column_cells)
+        sheet.column_dimensions[column_cells[0].column_letter].width = min(max_length + 2, 48)
+
+    workbook.save(path)
+
+
+def export_opportunities(opportunities: list[Opportunity]) -> list[Path]:
+    created_at = datetime.now()
+    output_dir = REPORTS_ROOT / created_at.strftime("%Y-%m-%d")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    prefix = output_dir / f"{created_at.strftime('%H-%M-%S')}_chaoxun_v1_opportunities"
+
+    rows = build_rows(opportunities)
+    csv_path = prefix.with_suffix(".csv")
+    json_path = prefix.with_suffix(".json")
+    html_path = prefix.with_suffix(".html")
+    xlsx_path = prefix.with_suffix(".xlsx")
+
+    export_csv(csv_path, rows)
+    export_json(json_path, opportunities)
+    export_html(html_path, rows)
+    export_xlsx(xlsx_path, rows)
+
+    return [path for path in [xlsx_path, csv_path, json_path, html_path] if path.exists()]

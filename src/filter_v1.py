@@ -1,0 +1,122 @@
+"""CHAOXUN-V1 opportunity filtering rules."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from urllib.parse import quote_plus
+
+from config.settings import MIN_RISING_VALUE
+from trend_crawl import RisingTrend
+
+
+@dataclass(slots=True)
+class Opportunity:
+    keyword: str
+    heat_growth: int | str
+    main_countries: list[str]
+    is_new_word: str
+    source_query: str = ""
+    opportunity_score: int = 0
+    search_intent: str = ""
+    demand_explanation: str = ""
+    risk: str = ""
+    landing_suggestion: str = ""
+    validation_action: str = ""
+    monetization: str = ""
+    domain_check_url: str = ""
+    trends_url: str = ""
+    priority: str = "中"
+    source: str = "google_trends_rising"
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def is_valid_rising(value: int | str) -> bool:
+    if isinstance(value, str):
+        return value.lower() == "breakout"
+    return value >= MIN_RISING_VALUE
+
+
+def score_heat_growth(value: int | str) -> int:
+    if isinstance(value, str) and value.lower() == "breakout":
+        return 60
+    return min(int(value) // 500, 50)
+
+
+def infer_search_intent(keyword: str) -> str:
+    lowered = keyword.lower()
+    if any(token in lowered for token in ["checker", "generator", "converter", "calculator", "downloader"]):
+        return "工具型"
+    if any(token in lowered for token in ["how to", "guide", "tutorial", "example", "template"]):
+        return "内容型"
+    if any(token in lowered for token in ["best", "alternative", "vs", "review"]):
+        return "比较决策型"
+    return "信息探索型"
+
+
+def build_domain_check_url(keyword: str) -> str:
+    compact_name = "".join(ch for ch in keyword.lower() if ch.isalnum())
+    return f"https://namebeta.com/search/{compact_name}.com"
+
+
+def build_trends_url(keyword: str) -> str:
+    return f"https://trends.google.com/trends/explore?date=now%207-d&q={quote_plus(keyword)}"
+
+
+def calculate_opportunity_score(trend: RisingTrend, is_from_new_signal: bool, intent: str) -> int:
+    score = score_heat_growth(trend.rising_value)
+    if is_from_new_signal:
+        score += 25
+    if intent == "工具型":
+        score += 15
+    elif intent == "比较决策型":
+        score += 10
+    elif intent == "内容型":
+        score += 8
+    return min(score, 100)
+
+
+def priority_from_score(score: int) -> str:
+    if score >= 75:
+        return "高"
+    if score >= 45:
+        return "中"
+    return "低"
+
+
+def build_opportunities(
+    *,
+    autocomplete_keywords: list[str],
+    rising_trends: list[RisingTrend],
+) -> list[Opportunity]:
+    autocomplete_set = {keyword.lower() for keyword in autocomplete_keywords}
+    opportunities: dict[str, Opportunity] = {}
+
+    for trend in rising_trends:
+        if not is_valid_rising(trend.rising_value):
+            continue
+
+        is_from_new_signal = trend.keyword in autocomplete_set or trend.source_query.lower() in autocomplete_set
+        new_word_label = "3个月内飙升新词机会" if is_from_new_signal else "7天Rising候选新词"
+        search_intent = infer_search_intent(trend.keyword)
+        opportunity_score = calculate_opportunity_score(trend, is_from_new_signal, search_intent)
+
+        opportunities[trend.keyword] = Opportunity(
+            keyword=trend.keyword,
+            heat_growth=trend.rising_value,
+            main_countries=trend.countries,
+            is_new_word=new_word_label,
+            source_query=trend.source_query,
+            opportunity_score=opportunity_score,
+            search_intent=search_intent,
+            domain_check_url=build_domain_check_url(trend.keyword),
+            trends_url=build_trends_url(trend.keyword),
+            priority=priority_from_score(opportunity_score),
+        )
+
+    return sorted(
+        opportunities.values(),
+        key=lambda item: (item.opportunity_score, 10_000 if item.heat_growth == "Breakout" else int(item.heat_growth)),
+        reverse=True,
+    )
