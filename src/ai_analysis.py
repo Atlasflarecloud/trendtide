@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from config.settings import AI_MODEL
+from config.settings import AI_BATCH_SIZE, AI_MAX_RETRIES, AI_MODEL, AI_TIMEOUT_SECONDS
 from filter_v1 import Opportunity
 
 
@@ -62,7 +62,7 @@ def parse_json_response(content: str) -> list:
     return json.loads(text)
 
 
-def analyze_opportunities(client, opportunities: list[Opportunity], *, batch_size: int = 20) -> list[Opportunity]:
+def analyze_opportunities(client, opportunities: list[Opportunity], *, batch_size: int = AI_BATCH_SIZE) -> list[Opportunity]:
     if not opportunities:
         return []
 
@@ -79,10 +79,15 @@ def analyze_opportunities(client, opportunities: list[Opportunity], *, batch_siz
                 model=AI_MODEL,
                 messages=[{"role": "user", "content": build_analysis_prompt(batch)}],
                 temperature=0.2,
+                timeout=AI_TIMEOUT_SECONDS,
             )
             parsed = parse_json_response(response.choices[0].message.content or "[]")
         except Exception as exc:
-            print(f"AI 需求解析失败，使用本地保底分析: {exc}")
+            print(
+                "AI 需求解析失败，使用本地保底分析: "
+                f"{type(exc).__name__}: {exc} "
+                f"(timeout={AI_TIMEOUT_SECONDS}s, retries={AI_MAX_RETRIES})"
+            )
             analyzed.extend(fallback_analysis(item) for item in batch)
             continue
 

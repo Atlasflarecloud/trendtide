@@ -198,6 +198,10 @@ py-buniss/
 AI_API_KEY="your-api-key"
 AI_BASE_URL="https://api.deepseek.com"
 AI_MODEL="deepseek-chat"
+CHAOXUN_AI_ENABLED=true
+CHAOXUN_AI_TIMEOUT_SECONDS=20
+CHAOXUN_AI_MAX_RETRIES=1
+CHAOXUN_AI_BATCH_SIZE=8
 
 CHAOXUN_SEED_LIMIT=8
 CHAOXUN_AUTOCOMPLETE_LIMIT=10
@@ -216,6 +220,10 @@ CHAOXUN_MIN_RISING_VALUE=1
 | AI_API_KEY | LLM API Key，不配置时会使用本地保底分析 |
 | AI_BASE_URL | LLM API 地址 |
 | AI_MODEL | 使用的模型名称 |
+| CHAOXUN_AI_ENABLED | 是否启用 AI 分析，设为 false 时只用本地保底分析 |
+| CHAOXUN_AI_TIMEOUT_SECONDS | AI 接口单次请求超时秒数 |
+| CHAOXUN_AI_MAX_RETRIES | AI 接口失败重试次数 |
+| CHAOXUN_AI_BATCH_SIZE | 每次送入 AI 的机会词数量，网络慢时建议调小 |
 | CHAOXUN_SEED_LIMIT | 单次扫描词根数量，试跑建议先设小 |
 | CHAOXUN_AUTOCOMPLETE_LIMIT | 每批词根联想词上限 |
 | CHAOXUN_AUTOCOMPLETE_TIMEOUT_SECONDS | Google 联想接口单次连接和读取超时秒数 |
