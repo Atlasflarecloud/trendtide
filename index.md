@@ -1,6 +1,6 @@
-# 观潮需求雷达 V2 开发索引
+# 观潮 TrendTide 机会工作台开发索引
 
-项目代码：CHAOXUN-V2
+项目代码：CHAOXUN-V3
 
 ## 当前 SOP
 
@@ -13,8 +13,10 @@
 4. 固定时间范围为 7 天，只读取 Rising。
 5. 过滤平稳或下降词，保留飙升候选。
 6. 对高分词执行 V2 外部信号验证：Reddit / HN / Sitemap。
-7. AI 对关键词输出需求、风险、搜索意图、落地建议、变现方式和优先级。
-8. 导出 Excel / CSV / JSON / HTML 机会清单。
+7. 追加 Product Hunt / GitHub Trending 产品与开发者信号。
+8. 写入本地历史库，记录首次发现、出现次数、状态、负责人和备注。
+9. AI 对关键词输出需求、风险、搜索意图、落地建议、变现方式和优先级。
+10. 导出 Excel / CSV / JSON / HTML / Dashboard 机会清单。
 
 ## 机会评分
 

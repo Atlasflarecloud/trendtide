@@ -16,3 +16,6 @@ wheels/
 
 # Generated reports
 reports/**
+
+# Local history database
+data/**

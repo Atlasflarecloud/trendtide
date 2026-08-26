@@ -120,6 +120,52 @@ def fetch_hn_evidence(keyword: str) -> list[Evidence]:
     return evidence[:V2_COMMUNITY_LIMIT]
 
 
+def fetch_product_hunt_evidence(keyword: str) -> list[Evidence]:
+    evidence: list[Evidence] = []
+    text = fetch_sitemap_text("https://www.producthunt.com/feed")
+    if not text:
+        return evidence
+    try:
+        root = ET.fromstring(text.encode("utf-8"))
+    except ET.ParseError:
+        return evidence
+    for item in root.findall(".//item"):
+        title = (item.findtext("title") or "").strip()
+        link = (item.findtext("link") or "").strip()
+        pub_date = (item.findtext("pubDate") or "").strip()
+        if title_matches_keyword(title, keyword):
+            evidence.append(Evidence(
+                source="product_hunt",
+                title=title,
+                url=link,
+                created_at=pub_date,
+                score=1,
+                note="Product Hunt feed",
+            ))
+        if len(evidence) >= V2_COMMUNITY_LIMIT:
+            break
+    return evidence
+
+
+def fetch_github_trending_evidence(keyword: str) -> list[Evidence]:
+    evidence: list[Evidence] = []
+    text = fetch_sitemap_text("https://github.com/trending")
+    if not text:
+        return evidence
+    lowered = text.lower()
+    tokens = keyword_tokens(keyword)
+    if tokens and all(token in lowered for token in tokens[: min(2, len(tokens))]):
+        evidence.append(Evidence(
+            source="github_trending",
+            title=f"GitHub Trending page contains tokens for {keyword}",
+            url="https://github.com/trending",
+            created_at="",
+            score=1,
+            note="HTML token match",
+        ))
+    return evidence
+
+
 def fetch_sitemap_text(url: str) -> str:
     request = Request(url, headers=HEADERS)
     try:
@@ -195,6 +241,8 @@ def enrich_with_v2_signals(opportunities: list[Opportunity], *, max_keywords: in
         community_evidence = [
             *fetch_reddit_evidence(opportunity.keyword),
             *fetch_hn_evidence(opportunity.keyword),
+            *fetch_product_hunt_evidence(opportunity.keyword),
+            *fetch_github_trending_evidence(opportunity.keyword),
         ]
         sitemap_evidence = fetch_sitemap_evidence(opportunity.keyword)
 

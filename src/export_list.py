@@ -33,6 +33,14 @@ FIELDS = [
     ("sitemap_evidence", "Sitemap证据"),
     ("v2_score", "V2综合分"),
     ("v2_summary", "V2验证摘要"),
+    ("first_seen_at", "首次发现"),
+    ("last_seen_at", "最近出现"),
+    ("seen_count", "出现次数"),
+    ("status", "状态"),
+    ("assignee", "负责人"),
+    ("notes", "备注"),
+    ("hotspot_flags", "热点标签"),
+    ("hotspot_risk_score", "热点风险分"),
     ("priority", "优先级"),
 ]
 
@@ -79,7 +87,7 @@ def export_html(path: Path, rows: list[dict]) -> None:
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <title>观潮需求雷达 V2</title>
+  <title>观潮需求雷达 V3</title>
   <style>
     body {{ font-family: Arial, "Microsoft YaHei", sans-serif; margin: 32px; color: #172026; }}
     h1 {{ font-size: 24px; margin-bottom: 16px; }}
@@ -90,7 +98,7 @@ def export_html(path: Path, rows: list[dict]) -> None:
   </style>
 </head>
 <body>
-  <h1>观潮 TrendTide 需求雷达 V2 / CHAOXUN-V2</h1>
+  <h1>观潮 TrendTide 机会工作台 / CHAOXUN-V3</h1>
   <table>
     <thead><tr>{headers}</tr></thead>
     <tbody>{body}</tbody>
@@ -127,7 +135,7 @@ def export_opportunities(opportunities: list[Opportunity]) -> list[Path]:
     created_at = datetime.now()
     output_dir = REPORTS_ROOT / created_at.strftime("%Y-%m-%d")
     output_dir.mkdir(parents=True, exist_ok=True)
-    prefix = output_dir / f"{created_at.strftime('%H-%M-%S')}_trendtide_v2_opportunities"
+    prefix = output_dir / f"{created_at.strftime('%H-%M-%S')}_trendtide_v3_opportunities"
 
     rows = build_rows(opportunities)
     csv_path = prefix.with_suffix(".csv")

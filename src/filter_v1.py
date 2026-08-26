@@ -31,6 +31,14 @@ class Opportunity:
     sitemap_evidence: list[dict] | None = None
     v2_score: int = 0
     v2_summary: str = ""
+    first_seen_at: str = ""
+    last_seen_at: str = ""
+    seen_count: int = 0
+    status: str = "待验证"
+    assignee: str = ""
+    notes: str = ""
+    hotspot_flags: list[str] | None = None
+    hotspot_risk_score: int = 0
     priority: str = "中"
     source: str = "google_trends_rising"
 

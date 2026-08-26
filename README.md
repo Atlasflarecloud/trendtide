@@ -1,9 +1,9 @@
-# 观潮 TrendTide 需求雷达 V2
+# 观潮 TrendTide 机会工作台
 
 英文名：`TrendTide`  
-项目代码：`CHAOXUN-V2` / `潮寻 V2`
+项目代码：`CHAOXUN-V3` / `潮寻 V3`
 
-观潮是面向出海独立站与 AI 工具创业者的「新词机会自动化挖掘工具」。V2 在 V1 的 Google 新词雷达基础上，新增 Reddit / HN 社区信号与 Sitemap 前置信号验证，帮助判断飙升词背后是否存在更真实、更早期的需求。
+观潮是面向出海独立站与 AI 工具创业者的「新词机会工作台」。当前版本已经覆盖 Google 新词挖掘、社区/站点信号验证、历史数据库、状态追踪、静态看板和 Webhook 推送。
 
 ## V2 范围
 
@@ -48,6 +48,11 @@ CHAOXUN_AUTOCOMPLETE_LIMIT=10
 CHAOXUN_AUTOCOMPLETE_TIMEOUT_SECONDS=4
 CHAOXUN_AUTOCOMPLETE_RETRIES=2
 CHAOXUN_TREND_GEO=US
+CHAOXUN_TREND_GEOS="US,GB,CA,AU"
+
+CHAOXUN_HISTORY_ENABLED=true
+CHAOXUN_DASHBOARD_ENABLED=true
+CHAOXUN_NOTIFY_WEBHOOK_URL=""
 
 CHAOXUN_V2_ENABLED=false
 CHAOXUN_V2_MAX_KEYWORDS=12
@@ -79,12 +84,30 @@ python src/main.py
 输出会生成在：
 
 ```text
-reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v2_opportunities.*
+reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v3_opportunities.*
 ```
 
 ## 输出字段
 
 关键词｜热度涨幅｜主要国家｜新词判定｜来源词根｜机会分｜搜索意图｜需求解释｜风险｜落地建议｜今日验证动作｜变现方式｜域名检查｜趋势复核｜社区信号分｜社区证据｜Sitemap信号分｜Sitemap证据｜V2综合分｜V2验证摘要｜优先级
+
+## 已完成路线图
+
+- 历史结果存档去重：本地 SQLite 记录首次发现、最近出现、出现次数、状态、负责人和备注。
+- 每日运行脚本：`scripts/run_daily.ps1`。
+- 黑名单和短期热点规则：通过 `.env` 配置过滤或降权。
+- 结构化 AI 输出校验：AI 失败或 JSON 无效时自动走本地保底分析。
+- 轻量 Web 看板：每次导出生成 `dashboard.html`。
+- Notion / 飞书 / 通用 Webhook：配置 `CHAOXUN_NOTIFY_WEBHOOK_URL` 后推送高优先级机会。
+- Product Hunt、GitHub Trending：作为 V2 外部开发者/产品信号。
+- 多地区趋势比较：配置 `CHAOXUN_TREND_GEOS`。
+- 机会追踪状态：导出字段包含 `状态 / 负责人 / 备注`，历史库会持续保留。
+
+## 更新机会状态
+
+```bash
+uv run python src/status_cli.py "ai video generator" --status "持续观察" --assignee "Jannik" --notes "SERP 前10有小站，值得做工具页"
+```
 
 ## 文章方法论对应
 
