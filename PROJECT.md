@@ -1,9 +1,9 @@
-# 观潮需求雷达 V1 项目说明
+# 观潮需求雷达 V2 项目说明
 
 项目名称：观潮 / TrendTide  
-项目代号：CHAOXUN-V1 / 潮寻 V1  
+项目代号：CHAOXUN-V2 / 潮寻 V2  
 项目类型：出海新词机会自动化挖掘工具  
-当前阶段：最小可跑原型
+当前阶段：V2 轻量验证版
 
 ## 1. 项目背景
 
@@ -17,26 +17,29 @@
 - 分析用户真实需求、产品形态和是否值得抢先做站。
 - 手动整理 Excel，形成可执行的机会清单。
 
-观潮需求雷达 V1 的目标，是把这套高频、重复、但很有价值的调研流程自动化，帮助出海创业者每天快速发现可做的新词机会。
+观潮需求雷达 V2 的目标，是把这套高频、重复、但很有价值的调研流程自动化，并用社区与 Sitemap 信号验证新词背后的需求质量。
 
 ## 2. 产品定位
 
 观潮是面向出海独立站、AI 工具创业者和独立开发者的「新词机会自动化挖掘工具」。
 
-V1 只解决一个核心问题：
+V2 解决两个核心问题：
 
 > 每天自动发现 Google 上正在飙升、可能还没有被充分满足的新需求关键词，并输出可直接用于建站、做工具或写内容的机会清单。
+
+> 对高分关键词补充 Reddit / HN / Sitemap 外部证据，判断它是短期热词、真实痛点，还是值得继续抢先做站的蓝海机会。
 
 ## 3. 核心原则
 
 - 只做新词机会，不做老词竞争分析。
 - 只保留高 ROI 免费数据源：Google Autocomplete 和 Google Trends。
+- V2 增强层只使用免费公开信号：Reddit 搜索、HN Algolia、公开 Sitemap。
 - 时间范围固定为最近 7 天，优先关注 Rising 飙升词。
 - 以内置词根库驱动扫描，减少人工输入。
 - AI 只做需求解释和判断辅助，不编造搜索量、收入、竞品数据。
 - 输出必须能直接支持下一步动作：查域名、看搜索结果、做页面或工具。
 
-## 4. V1 功能范围
+## 4. V2 功能范围
 
 ### 4.1 内置词根库
 
@@ -124,6 +127,20 @@ src/ai_analysis.py
 src/export_list.py
 ```
 
+### 4.7 V2 外部信号验证
+
+系统会对高分机会词追加轻量验证：
+
+- Reddit 最近讨论信号
+- Hacker News 最近文章信号
+- 配置的大站 Sitemap 新增 URL 信号
+
+对应文件：
+
+```text
+src/v2_signals.py
+```
+
 ## 5. 输出字段
 
 | 字段 | 说明 |
@@ -142,6 +159,12 @@ src/export_list.py
 | 变现方式 | 广告 / 订阅 / 模板售卖 / 联盟佣金等 |
 | 域名检查 | NameBeta 域名检查链接 |
 | 趋势复核 | Google Trends 复核链接 |
+| 社区信号分 | Reddit / HN 命中证据的加权分 |
+| 社区证据 | 外部讨论标题、链接、来源和分数 |
+| Sitemap信号分 | 配置 Sitemap 中命中 URL 的加权分 |
+| Sitemap证据 | 命中的 Sitemap URL 与 lastmod |
+| V2综合分 | V1 机会分 + V2 验证分后的综合分 |
+| V2验证摘要 | 外部验证信号摘要 |
 | 优先级 | 高 / 中 / 低 |
 
 ## 6. 技术栈
@@ -159,11 +182,15 @@ src/export_list.py
 | openai | 调用兼容 OpenAI SDK 的 LLM API |
 | python-dotenv | 读取 `.env` 配置 |
 | openpyxl | 导出 Excel 文件 |
+| requests | 采集 Google 联想、社区 API 和 Sitemap |
 
 ### 6.3 外部数据源
 
 - Google Autocomplete 公共联想接口
 - Google Trends 7 天 Rising 数据
+- Reddit 搜索公开 JSON
+- Hacker News Algolia Search API
+- 公开 Sitemap URL
 - LLM API，例如 DeepSeek 或其他兼容 OpenAI SDK 的模型服务
 
 ## 7. 项目结构
@@ -182,13 +209,14 @@ py-buniss/
     auto_complete.py
     trend_crawl.py
     filter_v1.py
+    v2_signals.py
     ai_analysis.py
     export_list.py
     config/
       settings.py
 ```
 
-旧版 Reddit 相关模块仍保留在 `src/reddit/`、`src/ai/`、`src/archive/` 中，但 V1 主流程不会调用它们。
+旧版 Reddit RSS 简报模块仍保留在 `src/reddit/`、`src/ai/`、`src/archive/` 中，但 V2 主流程使用新的 `src/v2_signals.py` 验证层。
 
 ## 8. 环境配置
 
@@ -211,6 +239,14 @@ CHAOXUN_TREND_GEO=US
 CHAOXUN_TREND_TIMEFRAME="now 7-d"
 CHAOXUN_TREND_SLEEP_SECONDS=1.5
 CHAOXUN_MIN_RISING_VALUE=1
+
+CHAOXUN_V2_ENABLED=false
+CHAOXUN_V2_MAX_KEYWORDS=12
+CHAOXUN_V2_REQUEST_TIMEOUT_SECONDS=8
+CHAOXUN_V2_COMMUNITY_LIMIT=5
+CHAOXUN_V2_REDDIT_SUBREDDITS="SideProject,MicroSaaS,SaaS,indiehackers,EntrepreneurRideAlong"
+CHAOXUN_V2_SITEMAP_LIMIT=5
+CHAOXUN_V2_SITEMAP_URLS=""
 ```
 
 配置说明：
@@ -232,6 +268,13 @@ CHAOXUN_MIN_RISING_VALUE=1
 | CHAOXUN_TREND_TIMEFRAME | Trends 时间范围，默认最近 7 天 |
 | CHAOXUN_TREND_SLEEP_SECONDS | Trends 请求间隔，降低限流风险 |
 | CHAOXUN_MIN_RISING_VALUE | Rising 最小保留阈值 |
+| CHAOXUN_V2_ENABLED | 是否启用 V2 外部验证层 |
+| CHAOXUN_V2_MAX_KEYWORDS | V2 只验证前多少个高分关键词 |
+| CHAOXUN_V2_REQUEST_TIMEOUT_SECONDS | V2 外部请求超时 |
+| CHAOXUN_V2_COMMUNITY_LIMIT | 每个关键词保留的社区证据数 |
+| CHAOXUN_V2_REDDIT_SUBREDDITS | Reddit 搜索限定社区列表 |
+| CHAOXUN_V2_SITEMAP_LIMIT | 每个关键词保留的 Sitemap 证据数 |
+| CHAOXUN_V2_SITEMAP_URLS | 逗号分隔的 Sitemap URL 列表 |
 
 ## 9. 启动方式
 
@@ -258,10 +301,10 @@ uv run python src/main.py
 运行完成后，结果会生成在：
 
 ```text
-reports/<YYYY-MM-DD>/<HH-MM-SS>_chaoxun_v1_opportunities.xlsx
-reports/<YYYY-MM-DD>/<HH-MM-SS>_chaoxun_v1_opportunities.csv
-reports/<YYYY-MM-DD>/<HH-MM-SS>_chaoxun_v1_opportunities.json
-reports/<YYYY-MM-DD>/<HH-MM-SS>_chaoxun_v1_opportunities.html
+reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v2_opportunities.xlsx
+reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v2_opportunities.csv
+reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v2_opportunities.json
+reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v2_opportunities.html
 ```
 
 推荐优先查看 `.xlsx` 或 `.html`。
@@ -292,12 +335,11 @@ reports/<YYYY-MM-DD>/<HH-MM-SS>_chaoxun_v1_opportunities.html
 - 增加关键词黑名单和短期热点规则。
 - 增加更稳定的结构化 AI 输出校验。
 
-### V2
+### V2.1
 
-- 增加 Reddit、HN、Product Hunt 等社区信号。
-- 增加 Sitemap 监控。
 - 增加轻量 Web 看板。
 - 增加 Notion / 飞书 / 邮件推送。
+- 增加 Product Hunt、GitHub Trending 等产品/开发者信号。
 
 ### V3
 

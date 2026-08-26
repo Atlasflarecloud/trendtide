@@ -27,13 +27,23 @@ FIELDS = [
     ("monetization", "变现方式"),
     ("domain_check_url", "域名检查"),
     ("trends_url", "趋势复核"),
+    ("community_signal_score", "社区信号分"),
+    ("community_evidence", "社区证据"),
+    ("sitemap_signal_score", "Sitemap信号分"),
+    ("sitemap_evidence", "Sitemap证据"),
+    ("v2_score", "V2综合分"),
+    ("v2_summary", "V2验证摘要"),
     ("priority", "优先级"),
 ]
 
 
 def serialize_value(value) -> str:
     if isinstance(value, list):
-        return ", ".join(str(item) for item in value)
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, dict):
+        return json.dumps(value, ensure_ascii=False)
+    if value is None:
+        return ""
     return str(value)
 
 
@@ -69,7 +79,7 @@ def export_html(path: Path, rows: list[dict]) -> None:
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <title>观潮需求雷达 V1</title>
+  <title>观潮需求雷达 V2</title>
   <style>
     body {{ font-family: Arial, "Microsoft YaHei", sans-serif; margin: 32px; color: #172026; }}
     h1 {{ font-size: 24px; margin-bottom: 16px; }}
@@ -80,7 +90,7 @@ def export_html(path: Path, rows: list[dict]) -> None:
   </style>
 </head>
 <body>
-  <h1>观潮需求雷达 V1 / CHAOXUN-V1</h1>
+  <h1>观潮 TrendTide 需求雷达 V2 / CHAOXUN-V2</h1>
   <table>
     <thead><tr>{headers}</tr></thead>
     <tbody>{body}</tbody>
@@ -117,7 +127,7 @@ def export_opportunities(opportunities: list[Opportunity]) -> list[Path]:
     created_at = datetime.now()
     output_dir = REPORTS_ROOT / created_at.strftime("%Y-%m-%d")
     output_dir.mkdir(parents=True, exist_ok=True)
-    prefix = output_dir / f"{created_at.strftime('%H-%M-%S')}_chaoxun_v1_opportunities"
+    prefix = output_dir / f"{created_at.strftime('%H-%M-%S')}_trendtide_v2_opportunities"
 
     rows = build_rows(opportunities)
     csv_path = prefix.with_suffix(".csv")

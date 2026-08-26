@@ -25,6 +25,12 @@ class Opportunity:
     monetization: str = ""
     domain_check_url: str = ""
     trends_url: str = ""
+    community_signal_score: int = 0
+    community_evidence: list[dict] | None = None
+    sitemap_signal_score: int = 0
+    sitemap_evidence: list[dict] | None = None
+    v2_score: int = 0
+    v2_summary: str = ""
     priority: str = "中"
     source: str = "google_trends_rising"
 
@@ -112,6 +118,8 @@ def build_opportunities(
             search_intent=search_intent,
             domain_check_url=build_domain_check_url(trend.keyword),
             trends_url=build_trends_url(trend.keyword),
+            v2_score=opportunity_score,
+            v2_summary="未启用 V2 外部验证，当前为 V1 Google 新词信号。",
             priority=priority_from_score(opportunity_score),
         )
 

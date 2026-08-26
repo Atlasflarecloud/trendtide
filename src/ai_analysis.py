@@ -18,20 +18,26 @@ def build_analysis_prompt(opportunities: list[Opportunity]) -> str:
             "source_query": item.source_query,
             "opportunity_score": item.opportunity_score,
             "search_intent": item.search_intent,
+            "community_signal_score": item.community_signal_score,
+            "community_evidence": item.community_evidence or [],
+            "sitemap_signal_score": item.sitemap_signal_score,
+            "sitemap_evidence": item.sitemap_evidence or [],
+            "v2_score": item.v2_score,
+            "v2_summary": item.v2_summary,
         }
         for item in opportunities
     ]
 
     return f"""
-你是“观潮需求雷达 V1”的出海机会分析员。请只基于下面 Google Trends 7 天 Rising 与 Google 联想候选词信号做判断，不要编造搜索量、收入、竞品数据。
+你是“观潮 TrendTide 需求雷达 V2”的出海机会分析员。请只基于下面 Google Trends 7 天 Rising、Google 联想词、Reddit/HN 社区证据与 Sitemap 证据做判断，不要编造搜索量、收入、竞品数据。
 
 对每个关键词输出：
 - keyword
 - search_intent: 工具型 / 内容型 / 比较决策型 / 信息探索型
 - demand_explanation: 用户真实需求场景，1 句中文
-- risk: 是否可能是短期热点，特别注意国家集中、事件驱动、影视/新闻/名人/考试等短周期风险，1 句中文
+- risk: 是否可能是短期热点，特别注意国家集中、事件驱动、影视/新闻/名人/考试，以及社区证据不足的风险，1 句中文
 - landing_suggestion: 可落地产品形态，必须是“站点 / 工具 / 内容”之一开头
-- validation_action: 今天就能做的验证动作，必须包含“Google 搜索前10结果”或“域名检查”之一
+- validation_action: 今天就能做的验证动作，必须包含“Google 搜索前10结果”，如果有社区或 Sitemap 证据也要要求人工复核
 - monetization: 广告 / 订阅 / 模板售卖 / 联盟佣金 / 暂不建议商业化 中选择一个并解释
 - priority: 高 / 中 / 低
 

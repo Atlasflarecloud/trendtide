@@ -1,19 +1,20 @@
-# 观潮 TrendTide 需求雷达 V1
+# 观潮 TrendTide 需求雷达 V2
 
 英文名：`TrendTide`  
-项目代码：`CHAOXUN-V1` / `潮寻 V1`
+项目代码：`CHAOXUN-V2` / `潮寻 V2`
 
-观潮是面向出海独立站与 AI 工具创业者的「新词机会自动化挖掘工具」。V1 严格聚焦最小可跑流程：内置词根库、Google 下拉联想扩词、Google Trends 7 天 Rising 飙升词、AI 需求解析、过滤排序、输出机会清单。
+观潮是面向出海独立站与 AI 工具创业者的「新词机会自动化挖掘工具」。V2 在 V1 的 Google 新词雷达基础上，新增 Reddit / HN 社区信号与 Sitemap 前置信号验证，帮助判断飙升词背后是否存在更真实、更早期的需求。
 
-## V1 范围
+## V2 范围
 
 - 只做 3 个月内飙升的新词机会，不做老词竞争分析。
 - 数据源只使用 Google Autocomplete 和 Google Trends 7 天 Rising。
+- V2 可选增强 Reddit / HN / Sitemap 外部验证信号。
 - 内置 shipsolo 词根种子库，默认每日可轮询扫描。
 - AI 输出需求场景、短期热点风险、搜索意图、落地产品形态、变现方式、优先级。
 - 输出 `xlsx`、`csv`、`json` 和 `html` 机会清单。
 
-V1 刻意不做 Reddit、HN、Sitemap、Ahrefs、用户系统和登录后台。
+V2 仍刻意不做 Ahrefs、用户系统、登录后台和复杂 Web 看板。
 
 ## 目录
 
@@ -25,6 +26,7 @@ src/
   trend_crawl.py    # Google Trends 7 天 Rising
   ai_analysis.py    # AI 需求解析
   filter_v1.py      # 新词过滤规则
+  v2_signals.py     # Reddit / HN / Sitemap 外部验证
   export_list.py    # 机会清单导出
 ```
 
@@ -46,6 +48,11 @@ CHAOXUN_AUTOCOMPLETE_LIMIT=10
 CHAOXUN_AUTOCOMPLETE_TIMEOUT_SECONDS=4
 CHAOXUN_AUTOCOMPLETE_RETRIES=2
 CHAOXUN_TREND_GEO=US
+
+CHAOXUN_V2_ENABLED=false
+CHAOXUN_V2_MAX_KEYWORDS=12
+CHAOXUN_V2_REDDIT_SUBREDDITS="SideProject,MicroSaaS,SaaS,indiehackers,EntrepreneurRideAlong"
+CHAOXUN_V2_SITEMAP_URLS=""
 ```
 
 `CHAOXUN_SEED_LIMIT` 建议先用小数字试跑，确认网络与接口稳定后再放大。
@@ -72,12 +79,12 @@ python src/main.py
 输出会生成在：
 
 ```text
-reports/<YYYY-MM-DD>/<HH-MM-SS>_chaoxun_v1_opportunities.*
+reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v2_opportunities.*
 ```
 
 ## 输出字段
 
-关键词｜热度涨幅｜主要国家｜新词判定｜来源词根｜机会分｜搜索意图｜需求解释｜风险｜落地建议｜今日验证动作｜变现方式｜域名检查｜趋势复核｜优先级
+关键词｜热度涨幅｜主要国家｜新词判定｜来源词根｜机会分｜搜索意图｜需求解释｜风险｜落地建议｜今日验证动作｜变现方式｜域名检查｜趋势复核｜社区信号分｜社区证据｜Sitemap信号分｜Sitemap证据｜V2综合分｜V2验证摘要｜优先级
 
 ## 文章方法论对应
 

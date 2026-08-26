@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 import time
-
-import requests
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 from config.settings import AUTOCOMPLETE_RETRIES, AUTOCOMPLETE_TIMEOUT_SECONDS
 
@@ -32,20 +33,15 @@ def fetch_google_suggestions(
     timeout_seconds: float = AUTOCOMPLETE_TIMEOUT_SECONDS,
     retries: int = AUTOCOMPLETE_RETRIES,
 ) -> list[str]:
-    params = {"client": "firefox", "q": query, "hl": hl, "gl": gl}
+    params = urlencode({"client": "firefox", "q": query, "hl": hl, "gl": gl})
+    request = Request(f"{AUTOCOMPLETE_ENDPOINT}?{params}", headers=REQUEST_HEADERS)
 
     for attempt in range(1, retries + 1):
         try:
-            response = requests.get(
-                AUTOCOMPLETE_ENDPOINT,
-                params=params,
-                headers=REQUEST_HEADERS,
-                timeout=(timeout_seconds, timeout_seconds),
-            )
-            response.raise_for_status()
-            payload = response.json()
+            with urlopen(request, timeout=timeout_seconds) as response:
+                payload = json.loads(response.read().decode("utf-8"))
             break
-        except (requests.RequestException, json.JSONDecodeError) as exc:
+        except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
             if attempt >= retries:
                 print(f"Google 联想采集跳过: {query!r} -> {exc}")
                 return []
