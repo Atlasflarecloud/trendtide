@@ -21,6 +21,7 @@ AI_ENABLED = os.getenv("CHAOXUN_AI_ENABLED", "true").lower() in {"1", "true", "y
 AI_TIMEOUT_SECONDS = float(os.getenv("CHAOXUN_AI_TIMEOUT_SECONDS", "20"))
 AI_MAX_RETRIES = int(os.getenv("CHAOXUN_AI_MAX_RETRIES", "1"))
 AI_BATCH_SIZE = int(os.getenv("CHAOXUN_AI_BATCH_SIZE", "8"))
+AI_ANALYSIS_TOP_N = int(os.getenv("CHAOXUN_AI_ANALYSIS_TOP_N", "60"))
 
 SEED_SCAN_LIMIT = int(os.getenv("CHAOXUN_SEED_LIMIT", "8"))
 AUTOCOMPLETE_LIMIT_PER_SEED = int(os.getenv("CHAOXUN_AUTOCOMPLETE_LIMIT", "10"))
@@ -53,11 +54,10 @@ V2_REQUEST_TIMEOUT_SECONDS = float(os.getenv("CHAOXUN_V2_REQUEST_TIMEOUT_SECONDS
 V2_COMMUNITY_LIMIT = int(os.getenv("CHAOXUN_V2_COMMUNITY_LIMIT", "5"))
 V2_SITEMAP_LIMIT = int(os.getenv("CHAOXUN_V2_SITEMAP_LIMIT", "5"))
 
+POST_ANALYSIS_ENABLED = os.getenv("CHAOXUN_POST_ANALYSIS_ENABLED", "true").lower() in {"1", "true", "yes", "on"}
+POST_ANALYSIS_TOP_N = int(os.getenv("CHAOXUN_POST_ANALYSIS_TOP_N", "60"))
+POST_ANALYSIS_METRICS_PATH = os.getenv("CHAOXUN_POST_ANALYSIS_METRICS_PATH", "")
 
-V2_REDDIT_SUBREDDITS = parse_csv_env(
-    "CHAOXUN_V2_REDDIT_SUBREDDITS",
-    ["SideProject", "MicroSaaS", "SaaS", "indiehackers", "EntrepreneurRideAlong"],
-)
 V2_SITEMAP_URLS = parse_csv_env("CHAOXUN_V2_SITEMAP_URLS", [])
 
 

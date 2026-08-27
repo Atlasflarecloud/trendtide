@@ -136,3 +136,38 @@ def build_opportunities(
         key=lambda item: (item.opportunity_score, 10_000 if item.heat_growth == "Breakout" else int(item.heat_growth)),
         reverse=True,
     )
+
+
+def build_autocomplete_opportunities(autocomplete_keywords: list[str]) -> list[Opportunity]:
+    opportunities: dict[str, Opportunity] = {}
+
+    for keyword in autocomplete_keywords:
+        normalized = keyword.strip().lower()
+        if not normalized:
+            continue
+
+        search_intent = infer_search_intent(normalized)
+        opportunity_score = 8
+        if search_intent == "工具型":
+            opportunity_score = 16
+        elif search_intent == "比较决策型":
+            opportunity_score = 12
+        elif search_intent == "内容型":
+            opportunity_score = 10
+
+        opportunities[normalized] = Opportunity(
+            keyword=normalized,
+            heat_growth=0,
+            main_countries=[],
+            is_new_word="Google 联想候选词",
+            source_query=normalized,
+            opportunity_score=opportunity_score,
+            search_intent=search_intent,
+            domain_check_url=build_domain_check_url(normalized),
+            trends_url=build_trends_url(normalized),
+            v2_score=opportunity_score,
+            v2_summary="未命中 Trends，当前为 Google 联想候选词回退结果。",
+            priority=priority_from_score(opportunity_score),
+        )
+
+    return sorted(opportunities.values(), key=lambda item: item.opportunity_score, reverse=True)

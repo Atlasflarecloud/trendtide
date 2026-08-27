@@ -3,16 +3,18 @@
 英文名：`TrendTide`  
 项目代码：`CHAOXUN-V3` / `潮寻 V3`
 
-观潮是面向出海独立站与 AI 工具创业者的「新词机会工作台」。当前版本已经覆盖 Google 新词挖掘、社区/站点信号验证、历史数据库、状态追踪、静态看板和 Webhook 推送。
+观潮是面向出海独立站与 AI 工具创业者的「新词机会工作台」。当前版本已经覆盖 Google 新词挖掘、社区/站点信号验证、历史数据库、状态追踪、静态看板、Webhook 推送，以及“先爬取、后分析”的二次报告解读。
 
 ## 当前能力
 
 - 只做 3 个月内飙升的新词机会，不做老词竞争分析。
 - 数据源只使用 Google Autocomplete 和 Google Trends 7 天 Rising。
-- 可选增强 Reddit / HN / Product Hunt / GitHub Trending / Sitemap 外部验证信号。
+- 可选增强 HN / Product Hunt / GitHub Trending / Sitemap 外部验证信号。
 - 内置 shipsolo 词根种子库，默认每日可轮询扫描。
 - AI 输出需求场景、短期热点风险、搜索意图、落地产品形态、变现方式、优先级。
+- 主流程默认只让 AI 详细分析前 60 条高分机会，其余走本地保底。
 - 输出 `xlsx`、`csv`、`json` 和 `html` 机会清单。
+- 自动对导出的机会清单做二次分析，生成 `analysis_report.md` 和 `analysis_report.json`。
 
 当前版本仍刻意不做 Ahrefs、用户系统、登录后台和在线多人看板。
 
@@ -26,7 +28,7 @@ src/
   trend_crawl.py    # Google Trends 7 天 Rising
   ai_analysis.py    # AI 需求解析
   filter_v1.py      # 新词过滤规则
-  v2_signals.py     # Reddit / HN / Sitemap 外部验证
+  v2_signals.py     # HN / Product Hunt / GitHub Trending / Sitemap 外部验证
   export_list.py    # 机会清单导出
 ```
 
@@ -42,6 +44,7 @@ CHAOXUN_AI_ENABLED=true
 CHAOXUN_AI_TIMEOUT_SECONDS=20
 CHAOXUN_AI_MAX_RETRIES=1
 CHAOXUN_AI_BATCH_SIZE=8
+CHAOXUN_AI_ANALYSIS_TOP_N=60
 
 CHAOXUN_SEED_LIMIT=8
 CHAOXUN_AUTOCOMPLETE_LIMIT=10
@@ -57,8 +60,11 @@ CHAOXUN_NOTIFY_WEBHOOK_URL=""
 
 CHAOXUN_V2_ENABLED=false
 CHAOXUN_V2_MAX_KEYWORDS=12
-CHAOXUN_V2_REDDIT_SUBREDDITS="SideProject,MicroSaaS,SaaS,indiehackers,EntrepreneurRideAlong"
 CHAOXUN_V2_SITEMAP_URLS=""
+
+CHAOXUN_POST_ANALYSIS_ENABLED=true
+CHAOXUN_POST_ANALYSIS_TOP_N=60
+CHAOXUN_POST_ANALYSIS_METRICS_PATH=""
 ```
 
 `CHAOXUN_SEED_LIMIT` 建议先用小数字试跑，确认网络与接口稳定后再放大。
@@ -92,6 +98,14 @@ python src/main.py
 
 ```text
 reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v3_opportunities.*
+reports/<YYYY-MM-DD>/analysis_report.md
+reports/<YYYY-MM-DD>/analysis_report.json
+```
+
+如果你想对某个历史报告单独复跑二次分析：
+
+```bash
+uv run python src/analyze_report.py reports/2026-08-27/23-00-17_trendtide_v3_opportunities.csv
 ```
 
 ## 输出字段

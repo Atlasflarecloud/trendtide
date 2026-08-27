@@ -11,13 +11,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote_plus, urlencode
 from urllib.request import Request, urlopen
 
-from config.settings import (
-    V2_COMMUNITY_LIMIT,
-    V2_REDDIT_SUBREDDITS,
-    V2_REQUEST_TIMEOUT_SECONDS,
-    V2_SITEMAP_LIMIT,
-    V2_SITEMAP_URLS,
-)
+from config.settings import V2_COMMUNITY_LIMIT, V2_REQUEST_TIMEOUT_SECONDS, V2_SITEMAP_LIMIT, V2_SITEMAP_URLS
 from filter_v1 import Opportunity, priority_from_score
 
 
@@ -60,34 +54,6 @@ def fetch_json(url: str, params: dict) -> dict | None:
     except (HTTPError, URLError, TimeoutError, ValueError) as exc:
         print(f"V2 信号采集跳过: {url} -> {exc}")
         return None
-
-
-def fetch_reddit_evidence(keyword: str) -> list[Evidence]:
-    evidence: list[Evidence] = []
-    subreddits_query = " OR ".join(f"subreddit:{subreddit}" for subreddit in V2_REDDIT_SUBREDDITS)
-    query = f'"{keyword}" ({subreddits_query})' if subreddits_query else f'"{keyword}"'
-    payload = fetch_json(
-        "https://www.reddit.com/search.json",
-        {"q": query, "sort": "new", "t": "month", "limit": V2_COMMUNITY_LIMIT},
-    )
-    if not payload:
-        return evidence
-
-    for child in payload.get("data", {}).get("children", []):
-        data = child.get("data", {})
-        title = str(data.get("title", "")).strip()
-        if not title or not title_matches_keyword(title, keyword):
-            continue
-        permalink = data.get("permalink", "")
-        evidence.append(Evidence(
-            source="reddit",
-            title=title,
-            url=f"https://www.reddit.com{permalink}" if permalink else "",
-            created_at=str(data.get("created_utc", "")),
-            score=int(data.get("score") or 0),
-            note=f"r/{data.get('subreddit', '')}",
-        ))
-    return evidence[:V2_COMMUNITY_LIMIT]
 
 
 def fetch_hn_evidence(keyword: str) -> list[Evidence]:
@@ -239,7 +205,6 @@ def enrich_with_v2_signals(opportunities: list[Opportunity], *, max_keywords: in
     for opportunity in opportunities[:max_keywords]:
         print(f"V2 验证: {opportunity.keyword}")
         community_evidence = [
-            *fetch_reddit_evidence(opportunity.keyword),
             *fetch_hn_evidence(opportunity.keyword),
             *fetch_product_hunt_evidence(opportunity.keyword),
             *fetch_github_trending_evidence(opportunity.keyword),
@@ -259,7 +224,7 @@ def enrich_with_v2_signals(opportunities: list[Opportunity], *, max_keywords: in
         opportunity.v2_summary = summarize_v2(opportunity)
         opportunity.validation_action = (
             f"Google 搜索前10结果：{build_google_search_url(opportunity.keyword)}；"
-            "再复核 Reddit/HN/Sitemap 证据是否指向可持续需求。"
+            "再复核 HN/Product Hunt/GitHub Trending/Sitemap 证据是否指向可持续需求。"
         )
         opportunity.priority = priority_from_score(opportunity.v2_score)
 

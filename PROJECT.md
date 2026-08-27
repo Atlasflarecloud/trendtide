@@ -18,6 +18,7 @@
 - 手动整理 Excel，形成可执行的机会清单。
 
 观潮 TrendTide V3 的目标，是把这套高频、重复、但很有价值的调研流程自动化，并进一步沉淀为一个轻量机会工作台：既能发现新词，也能记录历史、追踪状态、分配负责人、生成看板和推送高优先级机会。
+在此基础上，V3 还增加了“报告二次分析”阶段：先爬取并导出机会清单，再对生成的 CSV / XLSX 做第二轮 LLM 或本地分析，把原始机会整理成更接近决策层的结论。
 
 ## 2. 产品定位
 
@@ -27,7 +28,7 @@ V3 解决三个核心问题：
 
 > 每天自动发现 Google 上正在飙升、可能还没有被充分满足的新需求关键词，并输出可直接用于建站、做工具或写内容的机会清单。
 
-> 对高分关键词补充 Reddit / HN / Sitemap 外部证据，判断它是短期热词、真实痛点，还是值得继续抢先做站的蓝海机会。
+> 对高分关键词补充 HN / Product Hunt / GitHub Trending / Sitemap 外部证据，判断它是短期热词、真实痛点，还是值得继续抢先做站的蓝海机会。
 
 > 把每天发现的机会沉淀到本地历史库，支持状态追踪、负责人分配、静态看板和 Webhook 推送。
 
@@ -35,7 +36,7 @@ V3 解决三个核心问题：
 
 - 只做新词机会，不做老词竞争分析。
 - 只保留高 ROI 免费数据源：Google Autocomplete 和 Google Trends。
-- V3 增强层只使用免费公开信号：Reddit 搜索、HN Algolia、Product Hunt Feed、GitHub Trending、公开 Sitemap。
+- V3 增强层只使用免费公开信号：HN Algolia、Product Hunt Feed、GitHub Trending、公开 Sitemap。
 - 时间范围固定为最近 7 天，优先关注 Rising 飙升词。
 - 以内置词根库驱动扫描，减少人工输入。
 - AI 只做需求解释和判断辅助，不编造搜索量、收入、竞品数据。
@@ -133,7 +134,6 @@ src/export_list.py
 
 系统会对高分机会词追加轻量验证：
 
-- Reddit 最近讨论信号
 - Hacker News 最近文章信号
 - Product Hunt 最新产品信号
 - GitHub Trending 开发者热度信号
@@ -183,6 +183,28 @@ src/dashboard.py
 src/notifier.py
 ```
 
+### 4.11 二次报告分析
+
+系统在导出机会清单后，可自动对生成的报告再次分析，输出：
+
+- `analysis_report.md`
+- `analysis_report.json`
+
+这一步适合做：
+
+- Top 机会复筛
+- 机会簇聚合
+- 结合 SEO 指标做再判断
+- 给后续建站或内容排期提供摘要
+
+对应文件：
+
+```text
+src/analyze_report.py
+src/report_analyzer.py
+src/seo_metrics.py
+```
+
 ## 5. 输出字段
 
 | 字段 | 说明 |
@@ -201,7 +223,7 @@ src/notifier.py
 | 变现方式 | 广告 / 订阅 / 模板售卖 / 联盟佣金等 |
 | 域名检查 | NameBeta 域名检查链接 |
 | 趋势复核 | Google Trends 复核链接 |
-| 社区信号分 | Reddit / HN 命中证据的加权分 |
+| 社区信号分 | HN / Product Hunt / GitHub Trending 命中证据的加权分 |
 | 社区证据 | 外部讨论标题、链接、来源和分数 |
 | Sitemap信号分 | 配置 Sitemap 中命中 URL 的加权分 |
 | Sitemap证据 | 命中的 Sitemap URL 与 lastmod |
@@ -238,7 +260,6 @@ src/notifier.py
 
 - Google Autocomplete 公共联想接口
 - Google Trends 7 天 Rising 数据
-- Reddit 搜索公开 JSON
 - Hacker News Algolia Search API
 - Product Hunt RSS Feed
 - GitHub Trending 页面
@@ -273,7 +294,7 @@ py-buniss/
       settings.py
 ```
 
-旧版 Reddit RSS 简报模块仍保留在 `src/reddit/`、`src/ai/`、`src/archive/` 中，但 V3 主流程使用新的 `src/v2_signals.py` 验证层。
+旧版 RSS 简报模块已移除，V3 主流程使用新的 `src/v2_signals.py` 验证层。
 
 ## 8. 环境配置
 
@@ -287,6 +308,7 @@ CHAOXUN_AI_ENABLED=true
 CHAOXUN_AI_TIMEOUT_SECONDS=20
 CHAOXUN_AI_MAX_RETRIES=1
 CHAOXUN_AI_BATCH_SIZE=8
+CHAOXUN_AI_ANALYSIS_TOP_N=60
 
 CHAOXUN_SEED_LIMIT=8
 CHAOXUN_AUTOCOMPLETE_LIMIT=10
@@ -311,7 +333,6 @@ CHAOXUN_V2_ENABLED=false
 CHAOXUN_V2_MAX_KEYWORDS=12
 CHAOXUN_V2_REQUEST_TIMEOUT_SECONDS=8
 CHAOXUN_V2_COMMUNITY_LIMIT=5
-CHAOXUN_V2_REDDIT_SUBREDDITS="SideProject,MicroSaaS,SaaS,indiehackers,EntrepreneurRideAlong"
 CHAOXUN_V2_SITEMAP_LIMIT=5
 CHAOXUN_V2_SITEMAP_URLS=""
 ```
@@ -327,6 +348,7 @@ CHAOXUN_V2_SITEMAP_URLS=""
 | CHAOXUN_AI_TIMEOUT_SECONDS | AI 接口单次请求超时秒数 |
 | CHAOXUN_AI_MAX_RETRIES | AI 接口失败重试次数 |
 | CHAOXUN_AI_BATCH_SIZE | 每次送入 AI 的机会词数量，网络慢时建议调小 |
+| CHAOXUN_AI_ANALYSIS_TOP_N | 主流程里让 AI 详细分析的前 N 条机会 |
 | CHAOXUN_SEED_LIMIT | 单次扫描词根数量，试跑建议先设小 |
 | CHAOXUN_AUTOCOMPLETE_LIMIT | 每批词根联想词上限 |
 | CHAOXUN_AUTOCOMPLETE_TIMEOUT_SECONDS | Google 联想接口单次连接和读取超时秒数 |
@@ -348,9 +370,11 @@ CHAOXUN_V2_SITEMAP_URLS=""
 | CHAOXUN_V2_MAX_KEYWORDS | V2 只验证前多少个高分关键词 |
 | CHAOXUN_V2_REQUEST_TIMEOUT_SECONDS | V2 外部请求超时 |
 | CHAOXUN_V2_COMMUNITY_LIMIT | 每个关键词保留的社区证据数 |
-| CHAOXUN_V2_REDDIT_SUBREDDITS | Reddit 搜索限定社区列表 |
 | CHAOXUN_V2_SITEMAP_LIMIT | 每个关键词保留的 Sitemap 证据数 |
 | CHAOXUN_V2_SITEMAP_URLS | 逗号分隔的 Sitemap URL 列表 |
+| CHAOXUN_POST_ANALYSIS_ENABLED | 是否启用导出后的二次报告分析 |
+| CHAOXUN_POST_ANALYSIS_TOP_N | 二次分析时优先输入的前 N 条机会 |
+| CHAOXUN_POST_ANALYSIS_METRICS_PATH | 可选 SEO 指标 CSV 路径 |
 
 ## 9. 启动方式
 
@@ -377,11 +401,13 @@ uv run python src/main.py
 运行完成后，结果会生成在：
 
 ```text
-reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v2_opportunities.xlsx
-reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v2_opportunities.csv
-reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v2_opportunities.json
-reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v2_opportunities.html
+reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v3_opportunities.xlsx
+reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v3_opportunities.csv
+reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v3_opportunities.json
+reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v3_opportunities.html
 reports/<YYYY-MM-DD>/dashboard.html
+reports/<YYYY-MM-DD>/analysis_report.md
+reports/<YYYY-MM-DD>/analysis_report.json
 ```
 
 推荐优先查看 `.xlsx` 或 `.html`。
@@ -442,6 +468,7 @@ CHAOXUN_AI_ENABLED=true
 CHAOXUN_AI_TIMEOUT_SECONDS=20
 CHAOXUN_AI_MAX_RETRIES=1
 CHAOXUN_AI_BATCH_SIZE=8
+CHAOXUN_AI_ANALYSIS_TOP_N=60
 ```
 
 如果 AI 超时、返回非 JSON 或解析失败，系统会自动使用本地保底分析，不会中断导出。
@@ -488,7 +515,7 @@ CHAOXUN_V2_ENABLED=true
 CHAOXUN_V2_MAX_KEYWORDS=12
 ```
 
-系统会对前 12 个高分关键词补充 Reddit、HN、Product Hunt、GitHub Trending 和 Sitemap 信号。
+系统会对前 12 个高分关键词补充 HN、Product Hunt、GitHub Trending 和 Sitemap 信号。
 
 ### 10.9 多地区趋势比较
 
@@ -540,6 +567,30 @@ uv run python src/status_cli.py "keyword" --status "待验证" --assignee "成�
 ```
 
 下次运行后，导出的 Excel、CSV、JSON 和 Dashboard 会继续带出负责人和备注。
+
+### 10.13 二次报告分析
+
+默认开启：
+
+```env
+CHAOXUN_POST_ANALYSIS_ENABLED=true
+CHAOXUN_POST_ANALYSIS_TOP_N=60
+CHAOXUN_POST_ANALYSIS_METRICS_PATH=""
+```
+
+主流程会在导出机会清单后，自动对最新报告做二次分析，生成 `analysis_report.md` 和 `analysis_report.json`。
+
+也可以单独复跑：
+
+```bash
+uv run python src/analyze_report.py reports/2026-08-27/23-00-17_trendtide_v3_opportunities.csv
+```
+
+如果你有 SEO 指标文件，可额外传入：
+
+```bash
+uv run python src/analyze_report.py reports/2026-08-27/23-00-17_trendtide_v3_opportunities.csv --metrics metrics.csv
+```
 
 ## 11. 推荐使用流程
 

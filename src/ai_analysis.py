@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from config.settings import AI_BATCH_SIZE, AI_MAX_RETRIES, AI_MODEL, AI_TIMEOUT_SECONDS
+from config.settings import AI_ANALYSIS_TOP_N, AI_BATCH_SIZE, AI_MAX_RETRIES, AI_MODEL, AI_TIMEOUT_SECONDS
 from filter_v1 import Opportunity
 
 
@@ -29,7 +29,7 @@ def build_analysis_prompt(opportunities: list[Opportunity]) -> str:
     ]
 
     return f"""
-你是“观潮 TrendTide 需求雷达 V2”的出海机会分析员。请只基于下面 Google Trends 7 天 Rising、Google 联想词、Reddit/HN 社区证据与 Sitemap 证据做判断，不要编造搜索量、收入、竞品数据。
+你是“观潮 TrendTide 需求雷达 V2”的出海机会分析员。请只基于下面 Google Trends 7 天 Rising、Google 联想词、HN / Product Hunt / GitHub Trending / Sitemap 证据做判断，不要编造搜索量、收入、竞品数据。
 
 对每个关键词输出：
 - keyword
@@ -72,10 +72,17 @@ def analyze_opportunities(client, opportunities: list[Opportunity], *, batch_siz
     if not opportunities:
         return []
 
+    sorted_opportunities = sorted(opportunities, key=lambda item: (-item.opportunity_score, item.keyword))
+    ai_targets = sorted_opportunities[:AI_ANALYSIS_TOP_N]
+    fallback_targets = sorted_opportunities[AI_ANALYSIS_TOP_N:]
     analyzed: list[Opportunity] = []
 
-    for index in range(0, len(opportunities), batch_size):
-        batch = opportunities[index:index + batch_size]
+    if fallback_targets:
+        print(f"AI 只分析前 {len(ai_targets)} 条，其余 {len(fallback_targets)} 条走本地保底。")
+
+    for index in range(0, len(ai_targets), batch_size):
+        batch = ai_targets[index:index + batch_size]
+        print(f"AI 分析进度: {min(index + len(batch), len(ai_targets))}/{len(ai_targets)}")
         if client is None or not getattr(client, "api_key", None):
             analyzed.extend(fallback_analysis(item) for item in batch)
             continue
@@ -120,6 +127,9 @@ def analyze_opportunities(client, opportunities: list[Opportunity], *, batch_siz
             priority = str(item.get("priority", opportunity.priority)).strip()
             opportunity.priority = priority if priority in {"高", "中", "低"} else opportunity.priority
             analyzed.append(opportunity)
+
+    if fallback_targets:
+        analyzed.extend(fallback_analysis(item) for item in fallback_targets)
 
     priority_order = {"高": 0, "中": 1, "低": 2}
     return sorted(analyzed, key=lambda item: (priority_order.get(item.priority, 1), -item.opportunity_score))
