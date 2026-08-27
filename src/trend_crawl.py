@@ -6,7 +6,7 @@ import math
 import time
 from dataclasses import dataclass
 
-from config.settings import TREND_GEOS, TREND_SLEEP_SECONDS, TREND_TIMEFRAME
+from config.settings import TRENDS_ENABLED, TREND_GEOS, TREND_SLEEP_SECONDS, TREND_TIMEFRAME
 
 
 @dataclass(slots=True)
@@ -30,13 +30,22 @@ def normalize_rising_value(value) -> int | str:
 
 
 def collect_rising_trends(keywords: list[str], *, batch_size: int = 5) -> list[RisingTrend]:
+    if not TRENDS_ENABLED:
+        print("Trends 已关闭，将跳过 Google Trends 采集。")
+        return []
+
     try:
         from pytrends.request import TrendReq
     except ImportError:
         print("未安装 pytrends，跳过 Trends 采集。请先运行 uv sync。")
         return []
 
-    pytrends = TrendReq(hl="en-US", tz=0)
+    try:
+        pytrends = TrendReq(hl="en-US", tz=0)
+    except Exception as exc:
+        print(f"Google Trends 初始化失败，跳过本轮采集: {exc}")
+        return []
+
     trends: dict[str, RisingTrend] = {}
 
     for geo in TREND_GEOS:

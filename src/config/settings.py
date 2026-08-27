@@ -31,6 +31,7 @@ TREND_GEOS = parse_csv_env("CHAOXUN_TREND_GEOS", [TREND_GEO])
 TREND_TIMEFRAME = os.getenv("CHAOXUN_TREND_TIMEFRAME", "now 7-d")
 TREND_SLEEP_SECONDS = float(os.getenv("CHAOXUN_TREND_SLEEP_SECONDS", "1.5"))
 MIN_RISING_VALUE = int(os.getenv("CHAOXUN_MIN_RISING_VALUE", "1"))
+TRENDS_ENABLED = os.getenv("CHAOXUN_TRENDS_ENABLED", "true").lower() in {"1", "true", "yes", "on"}
 
 HISTORY_DB_PATH = os.getenv("CHAOXUN_HISTORY_DB_PATH", "data/trendtide.sqlite3")
 ENABLE_HISTORY = os.getenv("CHAOXUN_HISTORY_ENABLED", "true").lower() in {"1", "true", "yes", "on"}
