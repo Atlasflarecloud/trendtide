@@ -1,4 +1,4 @@
-"""V2 community and sitemap validation signals."""
+"""V3 external validation signals."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from urllib.parse import quote_plus, urlencode
 from urllib.request import Request, urlopen
 
 from config.settings import V2_COMMUNITY_LIMIT, V2_REQUEST_TIMEOUT_SECONDS, V2_SITEMAP_LIMIT, V2_SITEMAP_URLS
-from filter_v1 import Opportunity, priority_from_score
+from core.filter_v1 import Opportunity, priority_from_score
 
 
 HEADERS = {
@@ -52,7 +52,7 @@ def fetch_json(url: str, params: dict) -> dict | None:
         with urlopen(request, timeout=V2_REQUEST_TIMEOUT_SECONDS) as response:
             return json.loads(response.read().decode("utf-8"))
     except (HTTPError, URLError, TimeoutError, ValueError) as exc:
-        print(f"V2 信号采集跳过: {url} -> {exc}")
+        print(f"外部信号采集跳过: {url} -> {exc}")
         return None
 
 
@@ -197,13 +197,13 @@ def summarize_v2(opportunity: Opportunity) -> str:
     if opportunity.sitemap_signal_score:
         parts.append(f"Sitemap 信号 {opportunity.sitemap_signal_score}")
     if not parts:
-        return "暂无 V2 外部验证信号，建议先看 Google 搜索前10结果。"
+        return "暂无外部验证信号，建议先看 Google 搜索前10结果。"
     return "；".join(parts)
 
 
 def enrich_with_v2_signals(opportunities: list[Opportunity], *, max_keywords: int) -> list[Opportunity]:
     for opportunity in opportunities[:max_keywords]:
-        print(f"V2 验证: {opportunity.keyword}")
+        print(f"外部验证: {opportunity.keyword}")
         community_evidence = [
             *fetch_hn_evidence(opportunity.keyword),
             *fetch_product_hunt_evidence(opportunity.keyword),
@@ -215,17 +215,16 @@ def enrich_with_v2_signals(opportunities: list[Opportunity], *, max_keywords: in
         opportunity.sitemap_evidence = [item.to_dict() for item in sitemap_evidence]
         opportunity.community_signal_score = score_evidence(community_evidence, per_item=8, cap=30)
         opportunity.sitemap_signal_score = score_evidence(sitemap_evidence, per_item=6, cap=20)
-        opportunity.v2_score = min(
+        opportunity.opportunity_score = min(
             opportunity.opportunity_score
             + opportunity.community_signal_score
             + opportunity.sitemap_signal_score,
             100,
         )
-        opportunity.v2_summary = summarize_v2(opportunity)
         opportunity.validation_action = (
             f"Google 搜索前10结果：{build_google_search_url(opportunity.keyword)}；"
             "再复核 HN/Product Hunt/GitHub Trending/Sitemap 证据是否指向可持续需求。"
         )
-        opportunity.priority = priority_from_score(opportunity.v2_score)
+        opportunity.priority = priority_from_score(opportunity.opportunity_score)
 
-    return sorted(opportunities, key=lambda item: (item.v2_score or item.opportunity_score), reverse=True)
+    return sorted(opportunities, key=lambda item: item.opportunity_score, reverse=True)

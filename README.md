@@ -23,14 +23,16 @@
 ```text
 src/
   main.py           # 一键运行入口
-  seed_words.py     # 词根库
-  auto_complete.py  # Google 联想挖词
-  trend_crawl.py    # Google Trends 7 天 Rising
-  ai_analysis.py    # AI 需求解析
-  filter_v1.py      # 新词过滤规则
-  v2_signals.py     # HN / Product Hunt / GitHub Trending / Sitemap 外部验证
-  export_list.py    # 机会清单导出
+  core/             # 词根、联想、趋势、过滤、规则
+  services/         # AI、外部验证、报告分析、通知
+  output/           # 导出、看板、产物命名
+  storage/           # 历史库
+  cli/              # 命令行入口
+  orchestration/    # 流程编排
+  config/           # 配置
 ```
+
+`main.py` 只负责启动，`pipeline.py` 负责串联全流程，`artifacts.py` 负责统一报告和输出文件路径。
 
 ## 配置
 
@@ -105,29 +107,29 @@ reports/<YYYY-MM-DD>/analysis_report.json
 如果你想对某个历史报告单独复跑二次分析：
 
 ```bash
-uv run python src/analyze_report.py reports/2026-08-27/23-00-17_trendtide_v3_opportunities.csv
+uv run python src/cli/analyze_report.py reports/2026-08-27/23-00-17_trendtide_v3_opportunities.csv
 ```
 
 ## 输出字段
 
-关键词｜热度涨幅｜主要国家｜新词判定｜来源词根｜机会分｜搜索意图｜需求解释｜风险｜落地建议｜今日验证动作｜变现方式｜域名检查｜趋势复核｜社区信号分｜社区证据｜Sitemap信号分｜Sitemap证据｜综合分｜验证摘要｜优先级
+关键词｜热度涨幅｜主要国家｜新词判定｜来源词根｜机会分｜搜索意图｜需求解释｜风险｜落地建议｜今日验证动作｜变现方式｜域名检查｜趋势复核｜社区信号分｜社区证据｜Sitemap信号分｜Sitemap证据｜首次发现｜最近出现｜出现次数｜状态｜备注｜热点标签｜热点风险分｜优先级
 
 ## 已完成路线图
 
-- 历史结果存档去重：本地 SQLite 记录首次发现、最近出现、出现次数、状态、负责人和备注。
+- 历史结果存档去重：本地 SQLite 记录首次发现、最近出现、出现次数、状态和备注。
 - 每日运行脚本：`scripts/run_daily.ps1`。
 - 黑名单和短期热点规则：通过 `.env` 配置过滤或降权。
 - 结构化 AI 输出校验：AI 失败或 JSON 无效时自动走本地保底分析。
 - 轻量 Web 看板：每次导出生成 `dashboard.html`。
 - Notion / 飞书 / 通用 Webhook：配置 `CHAOXUN_NOTIFY_WEBHOOK_URL` 后推送高优先级机会。
-- Product Hunt、GitHub Trending：作为 V2 外部开发者/产品信号。
+- Product Hunt、GitHub Trending：作为外部开发者/产品信号。
 - 多地区趋势比较：配置 `CHAOXUN_TREND_GEOS`。
-- 机会追踪状态：导出字段包含 `状态 / 负责人 / 备注`，历史库会持续保留。
+- 机会追踪状态：导出字段包含 `状态 / 备注`，历史库会持续保留。
 
 ## 更新机会状态
 
 ```bash
-uv run python src/status_cli.py "ai video generator" --status "持续观察" --assignee "Jannik" --notes "SERP 前10有小站，值得做工具页"
+uv run python src/cli/status_cli.py "ai video generator" --status "持续观察" --notes "SERP 前10有小站，值得做工具页"
 ```
 
 ## 文章方法论对应

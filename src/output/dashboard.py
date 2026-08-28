@@ -6,7 +6,7 @@ import json
 from html import escape
 from pathlib import Path
 
-from filter_v1 import Opportunity
+from core.filter_v1 import Opportunity
 
 
 def render_badge(value: str) -> str:
@@ -20,13 +20,13 @@ def export_dashboard(output_dir: Path, opportunities: list[Opportunity]) -> Path
         rows.append(
             f"""
             <tr>
-              <td><strong>{escape(item.keyword)}</strong><div>{escape(item.v2_summary)}</div></td>
-              <td>{item.v2_score}</td>
+              <td><strong>{escape(item.keyword)}</strong></td>
+              <td>{item.opportunity_score}</td>
               <td>{render_badge(item.priority)} {render_badge(item.search_intent)}</td>
               <td>{escape(item.demand_explanation)}</td>
               <td>{escape(item.risk)}</td>
               <td><a href="{escape(item.trends_url)}">Trends</a> · <a href="{escape(item.domain_check_url)}">Domain</a></td>
-              <td>{escape(item.status)}<div>{escape(item.assignee)}</div></td>
+              <td>{escape(item.status)}</td>
             </tr>
             """
         )

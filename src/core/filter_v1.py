@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass
 from urllib.parse import quote_plus
 
 from config.settings import MIN_RISING_VALUE
-from trend_crawl import RisingTrend
+from core.trend_crawl import RisingTrend
 
 
 @dataclass(slots=True)
@@ -29,13 +29,10 @@ class Opportunity:
     community_evidence: list[dict] | None = None
     sitemap_signal_score: int = 0
     sitemap_evidence: list[dict] | None = None
-    v2_score: int = 0
-    v2_summary: str = ""
     first_seen_at: str = ""
     last_seen_at: str = ""
     seen_count: int = 0
     status: str = "待验证"
-    assignee: str = ""
     notes: str = ""
     hotspot_flags: list[str] | None = None
     hotspot_risk_score: int = 0
@@ -126,8 +123,6 @@ def build_opportunities(
             search_intent=search_intent,
             domain_check_url=build_domain_check_url(trend.keyword),
             trends_url=build_trends_url(trend.keyword),
-            v2_score=opportunity_score,
-            v2_summary="未启用 V2 外部验证，当前为 V1 Google 新词信号。",
             priority=priority_from_score(opportunity_score),
         )
 
@@ -165,8 +160,6 @@ def build_autocomplete_opportunities(autocomplete_keywords: list[str]) -> list[O
             search_intent=search_intent,
             domain_check_url=build_domain_check_url(normalized),
             trends_url=build_trends_url(normalized),
-            v2_score=opportunity_score,
-            v2_summary="未命中 Trends，当前为 Google 联想候选词回退结果。",
             priority=priority_from_score(opportunity_score),
         )
 

@@ -7,7 +7,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from config.settings import NOTIFY_MIN_PRIORITY, NOTIFY_WEBHOOK_URL
-from filter_v1 import Opportunity
+from core.filter_v1 import Opportunity
 
 
 PRIORITY_ORDER = {"低": 0, "中": 1, "高": 2}
@@ -26,7 +26,7 @@ def send_notification(opportunities: list[Opportunity]) -> None:
         return
 
     lines = [
-        f"- [{item.priority}] {item.keyword} / score={item.v2_score or item.opportunity_score} / {item.v2_summary}"
+        f"- [{item.priority}] {item.keyword} / score={item.opportunity_score}"
         for item in selected[:10]
     ]
     payload = {

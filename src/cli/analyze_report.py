@@ -6,7 +6,8 @@ import argparse
 from pathlib import Path
 
 from config.settings import POST_ANALYSIS_METRICS_PATH, build_ai_client
-from report_analyzer import analyze_report_file
+from output.artifacts import latest_report_path
+from services.report_analyzer import analyze_report_file
 
 
 def parse_args() -> argparse.Namespace:
@@ -22,12 +23,9 @@ def resolve_report_path(raw: str) -> Path:
     if path.is_file():
         return path
     if path.is_dir():
-        candidates = sorted(path.glob("*_trendtide_v3_opportunities.csv"))
-        if candidates:
-            return candidates[-1]
-        candidates = sorted(path.glob("*_trendtide_v3_opportunities.xlsx"))
-        if candidates:
-            return candidates[-1]
+        latest = latest_report_path(path)
+        if latest is not None:
+            return latest
     raise FileNotFoundError(f"找不到可分析的报告: {raw}")
 
 

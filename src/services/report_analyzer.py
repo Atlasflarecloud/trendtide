@@ -10,7 +10,8 @@ from datetime import datetime
 from pathlib import Path
 
 from config.settings import POST_ANALYSIS_TOP_N
-from seo_metrics import KeywordSeoMetrics
+from core.seo_metrics import KeywordSeoMetrics
+from output.artifacts import ANALYSIS_JSON_NAME, ANALYSIS_MD_NAME
 
 
 PRIORITY_ORDER = {"高": 0, "中": 1, "低": 2}
@@ -80,7 +81,7 @@ def _parse_float(value) -> float | None:
 
 def normalize_row(row: dict) -> dict:
     normalized = dict(row)
-    for field in ["机会分", "V2综合分", "社区信号分", "Sitemap信号分", "热点风险分", "出现次数"]:
+    for field in ["机会分", "社区信号分", "Sitemap信号分", "热点风险分", "出现次数"]:
         normalized[field] = _parse_int(normalized.get(field)) or 0
     return normalized
 
@@ -108,11 +109,46 @@ def load_metrics(metrics_path: Path | None) -> dict[str, KeywordSeoMetrics]:
 
 
 def score_row(row: dict) -> int:
-    score = int(row.get("V2综合分") or row.get("机会分") or 0)
+    score = int(row.get("机会分") or 0)
     if row.get("状态") == "已建站":
         score += 10
     score -= int(row.get("热点风险分") or 0)
     return score
+
+
+def get_row_value(row: dict, *names: str, default: str = "") -> str:
+    for name in names:
+        value = row.get(name)
+        if value not in (None, ""):
+            return str(value)
+    return default
+
+
+def row_to_opportunity_item(row: dict) -> dict:
+    keyword = get_row_value(row, "keyword", "关键词")
+    reason = get_row_value(
+        row,
+        "reason",
+        "demand_explanation",
+        "需求解释",
+        default="优先复核该机会。",
+    )
+    page_type = get_row_value(
+        row,
+        "page_type",
+        "landing_suggestion",
+        "落地建议",
+        default="站点 / 工具 / 内容",
+    )
+    urgency = get_row_value(row, "urgency", "priority", "优先级", default="中")
+    risk = get_row_value(row, "risk", "风险", default="需要人工复核")
+    return {
+        "keyword": keyword,
+        "reason": reason,
+        "page_type": page_type,
+        "urgency": urgency,
+        "risk": risk,
+    }
 
 
 def sort_rows(rows: list[dict]) -> list[dict]:
@@ -141,17 +177,17 @@ def local_summary(rows: list[dict], metrics: dict[str, KeywordSeoMetrics]) -> An
     sorted_rows = sort_rows(rows)
     top_rows = sorted_rows[:POST_ANALYSIS_TOP_N]
     skip_notes = [
-        {"keyword": row.get("关键词"), "reason": "排在后面或分数较低，先不投入。"}
+        {"keyword": get_row_value(row, "keyword", "关键词"), "reason": "排在后面或分数较低，先不投入。"}
         for row in sorted_rows[POST_ANALYSIS_TOP_N:POST_ANALYSIS_TOP_N + 10]
     ]
     seo_notes = []
     for row in top_rows:
-        metric = metrics.get(str(row.get("关键词") or "").lower())
+        metric = metrics.get(get_row_value(row, "keyword", "关键词").lower())
         if not metric:
             continue
         seo_notes.append(
             {
-                "keyword": row.get("关键词"),
+                "keyword": get_row_value(row, "keyword", "关键词"),
                 "kgr": metric.kgr,
                 "ekgr": metric.ekgr,
                 "kdroi": metric.kdroi,
@@ -161,7 +197,7 @@ def local_summary(rows: list[dict], metrics: dict[str, KeywordSeoMetrics]) -> An
 
     return AnalysisOutput(
         summary=f"本次共有 {len(rows)} 条机会，优先建议先看前 {len(top_rows)} 条。",
-        top_opportunities=top_rows[:20],
+        top_opportunities=[row_to_opportunity_item(row) for row in top_rows[:20]],
         skip_notes=skip_notes,
         cluster_notes=cluster_rows(rows),
         seo_notes=seo_notes[:20],
@@ -265,7 +301,7 @@ def render_markdown(output: AnalysisOutput, source_name: str, rows: list[dict], 
         lines.append("|---|---|---|---|---|")
         for item in output.top_opportunities[:20]:
             lines.append(
-                f"| {item.get('keyword', '')} | {item.get('reason', '')} | {item.get('page_type', '')} | {item.get('urgency', '')} | {item.get('risk', '')} |"
+                f"| {item.get('keyword', item.get('关键词', ''))} | {item.get('reason', item.get('需求解释', ''))} | {item.get('page_type', item.get('落地建议', ''))} | {item.get('urgency', item.get('优先级', ''))} | {item.get('risk', item.get('风险', ''))} |"
             )
     else:
         lines.append("无")
@@ -314,8 +350,8 @@ def analyze_report_file(report_path: Path, client=None, metrics_path: Path | Non
 
     target_dir = output_dir or report_path.parent
     target_dir.mkdir(parents=True, exist_ok=True)
-    md_path = target_dir / "analysis_report.md"
-    json_path = target_dir / "analysis_report.json"
+    md_path = target_dir / ANALYSIS_MD_NAME
+    json_path = target_dir / ANALYSIS_JSON_NAME
 
     md_path.write_text(render_markdown(output, report_path.name, rows, metrics), encoding="utf-8")
     json_path.write_text(json.dumps(output.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")

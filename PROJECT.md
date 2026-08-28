@@ -17,7 +17,7 @@
 - 分析用户真实需求、产品形态和是否值得抢先做站。
 - 手动整理 Excel，形成可执行的机会清单。
 
-观潮 TrendTide V3 的目标，是把这套高频、重复、但很有价值的调研流程自动化，并进一步沉淀为一个轻量机会工作台：既能发现新词，也能记录历史、追踪状态、分配负责人、生成看板和推送高优先级机会。
+观潮 TrendTide V3 的目标，是把这套高频、重复、但很有价值的调研流程自动化，并进一步沉淀为一个轻量机会工作台：既能发现新词，也能记录历史、追踪状态、生成看板和推送高优先级机会。
 在此基础上，V3 还增加了“报告二次分析”阶段：先爬取并导出机会清单，再对生成的 CSV / XLSX 做第二轮 LLM 或本地分析，把原始机会整理成更接近决策层的结论。
 
 ## 2. 产品定位
@@ -30,7 +30,7 @@ V3 解决三个核心问题：
 
 > 对高分关键词补充 HN / Product Hunt / GitHub Trending / Sitemap 外部证据，判断它是短期热词、真实痛点，还是值得继续抢先做站的蓝海机会。
 
-> 把每天发现的机会沉淀到本地历史库，支持状态追踪、负责人分配、静态看板和 Webhook 推送。
+> 把每天发现的机会沉淀到本地历史库，支持状态追踪、静态看板和 Webhook 推送。
 
 ## 3. 核心原则
 
@@ -51,7 +51,7 @@ V3 解决三个核心问题：
 对应文件：
 
 ```text
-src/seed_words.py
+src/core/seed_words.py
 ```
 
 ### 4.2 Google 下拉联想采集
@@ -65,7 +65,7 @@ src/seed_words.py
 对应文件：
 
 ```text
-src/auto_complete.py
+src/core/auto_complete.py
 ```
 
 ### 4.3 Google Trends 7 天 Rising 抓取
@@ -75,7 +75,7 @@ src/auto_complete.py
 对应文件：
 
 ```text
-src/trend_crawl.py
+src/core/trend_crawl.py
 ```
 
 ### 4.4 新词过滤与机会评分
@@ -92,7 +92,7 @@ src/trend_crawl.py
 对应文件：
 
 ```text
-src/filter_v1.py
+src/core/filter_v1.py
 ```
 
 ### 4.5 AI 需求解析
@@ -110,7 +110,7 @@ AI 会对每个候选关键词输出：
 对应文件：
 
 ```text
-src/ai_analysis.py
+src/services/ai_analysis.py
 ```
 
 ### 4.6 机会清单导出
@@ -127,10 +127,10 @@ src/ai_analysis.py
 对应文件：
 
 ```text
-src/export_list.py
+src/output/export_list.py
 ```
 
-### 4.7 V2/V3 外部信号验证
+### 4.7 外部信号验证
 
 系统会对高分机会词追加轻量验证：
 
@@ -142,7 +142,7 @@ src/export_list.py
 对应文件：
 
 ```text
-src/v2_signals.py
+src/services/v2_signals.py
 ```
 
 ### 4.8 历史数据库与状态追踪
@@ -153,24 +153,23 @@ src/v2_signals.py
 - 最近出现时间
 - 出现次数
 - 状态
-- 负责人
 - 备注
 
 对应文件：
 
 ```text
-src/history_store.py
-src/status_cli.py
+src/storage/history_store.py
+src/cli/status_cli.py
 ```
 
 ### 4.9 静态 Web 看板
 
-系统会在每次运行后生成一个本地静态 HTML 看板，用于快速查看高分机会、需求解释、风险、链接和负责人。
+系统会在每次运行后生成一个本地静态 HTML 看板，用于快速查看高分机会、需求解释、风险和链接。
 
 对应文件：
 
 ```text
-src/dashboard.py
+src/output/dashboard.py
 ```
 
 ### 4.10 Webhook 推送
@@ -180,7 +179,7 @@ src/dashboard.py
 对应文件：
 
 ```text
-src/notifier.py
+src/services/notifier.py
 ```
 
 ### 4.11 二次报告分析
@@ -200,9 +199,9 @@ src/notifier.py
 对应文件：
 
 ```text
-src/analyze_report.py
-src/report_analyzer.py
-src/seo_metrics.py
+src/cli/analyze_report.py
+src/services/report_analyzer.py
+src/core/seo_metrics.py
 ```
 
 ## 5. 输出字段
@@ -227,13 +226,10 @@ src/seo_metrics.py
 | 社区证据 | 外部讨论标题、链接、来源和分数 |
 | Sitemap信号分 | 配置 Sitemap 中命中 URL 的加权分 |
 | Sitemap证据 | 命中的 Sitemap URL 与 lastmod |
-| V2综合分 | V1 机会分 + 外部验证分后的综合分 |
-| V2验证摘要 | 外部验证信号摘要 |
 | 首次发现 | 关键词第一次进入历史库的时间 |
 | 最近出现 | 关键词最近一次被扫描到的时间 |
 | 出现次数 | 关键词累计出现次数 |
 | 状态 | 待验证 / 已建站 / 已放弃 / 持续观察 |
-| 负责人 | 当前跟进人 |
 | 备注 | 人工判断和下一步动作 |
 | 热点标签 | 命中的短期热点关键词 |
 | 热点风险分 | 短期热点降权分 |
@@ -278,23 +274,36 @@ py-buniss/
   reports/
   src/
     main.py
-    seed_words.py
-    auto_complete.py
-    trend_crawl.py
-    filter_v1.py
-    v2_signals.py
-    history_store.py
-    status_cli.py
-    dashboard.py
-    notifier.py
-    rules.py
-    ai_analysis.py
-    export_list.py
+    core/
+      seed_words.py
+      auto_complete.py
+      trend_crawl.py
+      filter_v1.py
+      rules.py
+      seo_metrics.py
+    services/
+      ai_analysis.py
+      v2_signals.py
+      report_analyzer.py
+      notifier.py
+    output/
+      export_list.py
+      dashboard.py
+      artifacts.py
+    storage/
+      history_store.py
+    cli/
+      status_cli.py
+      analyze_report.py
+    orchestration/
+      pipeline.py
     config/
       settings.py
 ```
 
-旧版 RSS 简报模块已移除，V3 主流程使用新的 `src/v2_signals.py` 验证层。
+`main.py` 只负责启动，`pipeline.py` 负责串联全流程，`artifacts.py` 负责统一报告和输出文件路径。
+
+旧版 RSS 简报模块已移除，V3 主流程使用新的 `src/services/v2_signals.py` 外部验证层。
 
 ## 8. 环境配置
 
@@ -366,9 +375,9 @@ CHAOXUN_V2_SITEMAP_URLS=""
 | CHAOXUN_NOTIFY_MIN_PRIORITY | 推送的最低优先级 |
 | CHAOXUN_BLACKLIST_KEYWORDS | 黑名单词，命中后过滤 |
 | CHAOXUN_HOTSPOT_KEYWORDS | 短期热点词，命中后降权 |
-| CHAOXUN_V2_ENABLED | 是否启用 V2 外部验证层 |
-| CHAOXUN_V2_MAX_KEYWORDS | V2 只验证前多少个高分关键词 |
-| CHAOXUN_V2_REQUEST_TIMEOUT_SECONDS | V2 外部请求超时 |
+| CHAOXUN_V2_ENABLED | 是否启用外部验证层 |
+| CHAOXUN_V2_MAX_KEYWORDS | 外部验证层只验证前多少个高分关键词 |
+| CHAOXUN_V2_REQUEST_TIMEOUT_SECONDS | 外部验证层请求超时 |
 | CHAOXUN_V2_COMMUNITY_LIMIT | 每个关键词保留的社区证据数 |
 | CHAOXUN_V2_SITEMAP_LIMIT | 每个关键词保留的 Sitemap 证据数 |
 | CHAOXUN_V2_SITEMAP_URLS | 逗号分隔的 Sitemap URL 列表 |
@@ -423,7 +432,7 @@ CHAOXUN_HISTORY_ENABLED=true
 CHAOXUN_HISTORY_DB_PATH="data/trendtide.sqlite3"
 ```
 
-每次运行后，机会会写入 SQLite 历史库。再次出现的关键词会自动累加 `出现次数`，并保留 `首次发现`、`最近出现`、`状态`、`负责人`、`备注`。
+每次运行后，机会会写入 SQLite 历史库。再次出现的关键词会自动累加 `出现次数`，并保留 `首次发现`、`最近出现`、`状态`、`备注`。
 
 ### 10.2 每日自动运行脚本
 
@@ -508,7 +517,7 @@ CHAOXUN_NOTIFY_MIN_PRIORITY="高"
 
 ### 10.8 Product Hunt / GitHub Trending 信号
 
-开启 V2 外部验证层后自动启用：
+开启外部验证层后自动启用：
 
 ```env
 CHAOXUN_V2_ENABLED=true
@@ -546,7 +555,7 @@ data/trendtide.sqlite3
 更新某个关键词状态：
 
 ```bash
-uv run python src/status_cli.py "ai video generator" --status "持续观察" --assignee "Jannik" --notes "SERP 前10有小站，值得做工具页"
+uv run python src/cli/status_cli.py "ai video generator" --status "持续观察" --notes "SERP 前10有小站，值得做工具页"
 ```
 
 状态建议只用这四类：
@@ -560,13 +569,13 @@ uv run python src/status_cli.py "ai video generator" --status "持续观察" --a
 
 ### 10.12 团队协作和任务分配
 
-当前版本不做登录系统，而是用历史库字段实现轻量协作：
+当前版本不做登录系统，而是只用历史库字段记录状态和备注：
 
 ```bash
-uv run python src/status_cli.py "keyword" --status "待验证" --assignee "成员名" --notes "今天检查 SERP 和域名"
+uv run python src/cli/status_cli.py "keyword" --status "待验证" --notes "今天检查 SERP 和域名"
 ```
 
-下次运行后，导出的 Excel、CSV、JSON 和 Dashboard 会继续带出负责人和备注。
+下次运行后，导出的 Excel、CSV、JSON 和 Dashboard 会继续带出状态和备注。
 
 ### 10.13 二次报告分析
 
@@ -583,13 +592,13 @@ CHAOXUN_POST_ANALYSIS_METRICS_PATH=""
 也可以单独复跑：
 
 ```bash
-uv run python src/analyze_report.py reports/2026-08-27/23-00-17_trendtide_v3_opportunities.csv
+uv run python src/cli/analyze_report.py reports/2026-08-27/23-00-17_trendtide_v3_opportunities.csv
 ```
 
 如果你有 SEO 指标文件，可额外传入：
 
 ```bash
-uv run python src/analyze_report.py reports/2026-08-27/23-00-17_trendtide_v3_opportunities.csv --metrics metrics.csv
+uv run python src/cli/analyze_report.py reports/2026-08-27/23-00-17_trendtide_v3_opportunities.csv --metrics metrics.csv
 ```
 
 ## 11. 推荐使用流程

@@ -8,10 +8,10 @@ from datetime import datetime
 from html import escape
 from pathlib import Path
 
-from filter_v1 import Opportunity
+from core.filter_v1 import Opportunity
+from output.artifacts import build_report_prefix
 
 
-REPORTS_ROOT = Path("reports")
 FIELDS = [
     ("keyword", "关键词"),
     ("heat_growth", "热度涨幅"),
@@ -31,13 +31,10 @@ FIELDS = [
     ("community_evidence", "社区证据"),
     ("sitemap_signal_score", "Sitemap信号分"),
     ("sitemap_evidence", "Sitemap证据"),
-    ("v2_score", "V2综合分"),
-    ("v2_summary", "V2验证摘要"),
     ("first_seen_at", "首次发现"),
     ("last_seen_at", "最近出现"),
     ("seen_count", "出现次数"),
     ("status", "状态"),
-    ("assignee", "负责人"),
     ("notes", "备注"),
     ("hotspot_flags", "热点标签"),
     ("hotspot_risk_score", "热点风险分"),
@@ -133,9 +130,7 @@ def export_xlsx(path: Path, rows: list[dict]) -> None:
 
 def export_opportunities(opportunities: list[Opportunity]) -> list[Path]:
     created_at = datetime.now()
-    output_dir = REPORTS_ROOT / created_at.strftime("%Y-%m-%d")
-    output_dir.mkdir(parents=True, exist_ok=True)
-    prefix = output_dir / f"{created_at.strftime('%H-%M-%S')}_trendtide_v3_opportunities"
+    prefix = build_report_prefix(created_at)
 
     rows = build_rows(opportunities)
     csv_path = prefix.with_suffix(".csv")

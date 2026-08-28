@@ -1,7 +1,7 @@
 [project]
 name = "trendtide"
 version = "0.1.0"
-description = "TrendTide / 观潮需求雷达 V2：Google 新词机会自动化挖掘工具"
+description = "TrendTide / 观潮需求雷达 V3：Google 新词机会自动化挖掘工具"
 readme = "README.md"
 authors = [
     { name = "Jannik", email = "1337741710@qq.com" }

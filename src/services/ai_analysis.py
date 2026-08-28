@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from config.settings import AI_ANALYSIS_TOP_N, AI_BATCH_SIZE, AI_MAX_RETRIES, AI_MODEL, AI_TIMEOUT_SECONDS
-from filter_v1 import Opportunity
+from core.filter_v1 import Opportunity
 
 
 def build_analysis_prompt(opportunities: list[Opportunity]) -> str:
@@ -22,14 +22,12 @@ def build_analysis_prompt(opportunities: list[Opportunity]) -> str:
             "community_evidence": item.community_evidence or [],
             "sitemap_signal_score": item.sitemap_signal_score,
             "sitemap_evidence": item.sitemap_evidence or [],
-            "v2_score": item.v2_score,
-            "v2_summary": item.v2_summary,
         }
         for item in opportunities
     ]
 
     return f"""
-你是“观潮 TrendTide 需求雷达 V2”的出海机会分析员。请只基于下面 Google Trends 7 天 Rising、Google 联想词、HN / Product Hunt / GitHub Trending / Sitemap 证据做判断，不要编造搜索量、收入、竞品数据。
+你是“观潮 TrendTide 需求雷达 V3”的出海机会分析员。请只基于下面 Google Trends 7 天 Rising、Google 联想词、HN / Product Hunt / GitHub Trending / Sitemap 证据做判断，不要编造搜索量、收入、竞品数据。
 
 对每个关键词输出：
 - keyword
