@@ -5,7 +5,6 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-
 REPORTS_ROOT = Path("reports")
 REPORT_PREFIX = "trendtide_v3_opportunities"
 ANALYSIS_MD_NAME = "analysis_report.md"
@@ -55,10 +54,7 @@ def resolve_analysis_output_dir(report_path: Path, output_dir: Path | None = Non
         return output_dir
 
     parent = report_path.parent
-    if parent.name.lower() == RAW_DIR_NAME:
-        target_dir = parent.parent / AI_DIR_NAME
-    else:
-        target_dir = parent
+    target_dir = parent.parent / AI_DIR_NAME if parent.name.lower() == RAW_DIR_NAME else parent
     target_dir.mkdir(parents=True, exist_ok=True)
     return target_dir
 

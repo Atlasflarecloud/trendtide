@@ -59,7 +59,7 @@ def export_dashboard(output_dir: Path, opportunities: list[Opportunity]) -> Path
       <thead>
         <tr><th>关键词</th><th>分数</th><th>类型</th><th>需求</th><th>风险</th><th>链接</th><th>状态</th></tr>
       </thead>
-      <tbody>{''.join(rows)}</tbody>
+      <tbody>{"".join(rows)}</tbody>
     </table>
     <textarea readonly>{escape(payload)}</textarea>
   </main>

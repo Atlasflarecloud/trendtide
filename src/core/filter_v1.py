@@ -57,7 +57,10 @@ def score_heat_growth(value: int | str) -> int:
 
 def infer_search_intent(keyword: str) -> str:
     lowered = keyword.lower()
-    if any(token in lowered for token in ["checker", "generator", "converter", "calculator", "downloader"]):
+    if any(
+        token in lowered
+        for token in ["checker", "generator", "converter", "calculator", "downloader"]
+    ):
         return "工具型"
     if any(token in lowered for token in ["how to", "guide", "tutorial", "example", "template"]):
         return "内容型"
@@ -108,7 +111,9 @@ def build_opportunities(
         if not is_valid_rising(trend.rising_value):
             continue
 
-        is_from_new_signal = trend.keyword in autocomplete_set or trend.source_query.lower() in autocomplete_set
+        is_from_new_signal = (
+            trend.keyword in autocomplete_set or trend.source_query.lower() in autocomplete_set
+        )
         new_word_label = "3个月内飙升新词机会" if is_from_new_signal else "7天Rising候选新词"
         search_intent = infer_search_intent(trend.keyword)
         opportunity_score = calculate_opportunity_score(trend, is_from_new_signal, search_intent)
@@ -128,7 +133,10 @@ def build_opportunities(
 
     return sorted(
         opportunities.values(),
-        key=lambda item: (item.opportunity_score, 10_000 if item.heat_growth == "Breakout" else int(item.heat_growth)),
+        key=lambda item: (
+            item.opportunity_score,
+            10_000 if item.heat_growth == "Breakout" else int(item.heat_growth),
+        ),
         reverse=True,
     )
 

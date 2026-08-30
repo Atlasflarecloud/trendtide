@@ -18,6 +18,22 @@
 
 当前版本仍刻意不做 Ahrefs、用户系统、登录后台和在线多人看板。
 
+## 工程化
+
+- `ruff` 负责代码格式化和静态检查，相当于 Python 里的 `prettier + eslint`。
+- `scripts/commitlint.py` 负责提交信息校验，默认按 Conventional Commits 规则。
+- `.lefthook.yml` 已经配好，装上 Lefthook 后可以直接接管本地 hooks。
+
+常用命令：
+
+```bash
+uv sync
+uv run ruff format .
+uv run ruff check .
+uv run python scripts/commitlint.py .git/COMMIT_EDITMSG
+lefthook install
+```
+
 ## 目录
 
 ```text

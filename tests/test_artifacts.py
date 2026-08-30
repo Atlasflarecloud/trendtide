@@ -1,3 +1,7 @@
+"""Artifact path tests."""
+
+# ruff: noqa: I001
+
 from __future__ import annotations
 
 import tempfile
@@ -9,7 +13,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from output.artifacts import (  # noqa: E402
+from output.artifacts import (
     AI_DIR_NAME,
     RAW_DIR_NAME,
     build_report_ai_dir,
@@ -38,7 +42,9 @@ class ArtifactPathTests(unittest.TestCase):
         self.assertTrue(run_dir.exists())
 
     def test_resolve_analysis_output_dir_prefers_ai_sibling(self) -> None:
-        report_path = Path("reports/2026-08-29/10-14-06/raw/10-14-06_trendtide_v3_opportunities.csv")
+        report_path = Path(
+            "reports/2026-08-29/10-14-06/raw/10-14-06_trendtide_v3_opportunities.csv"
+        )
 
         target_dir = resolve_analysis_output_dir(report_path)
 
@@ -49,8 +55,12 @@ class ArtifactPathTests(unittest.TestCase):
             root = Path(tmpdir)
             (root / "2026-08-29" / "10-14-06" / "raw").mkdir(parents=True)
             (root / "2026-08-29" / "22-41-18" / "raw").mkdir(parents=True)
-            older = root / "2026-08-29" / "10-14-06" / "raw" / "10-14-06_trendtide_v3_opportunities.csv"
-            newer = root / "2026-08-29" / "22-41-18" / "raw" / "22-41-18_trendtide_v3_opportunities.csv"
+            older = (
+                root / "2026-08-29" / "10-14-06" / "raw" / "10-14-06_trendtide_v3_opportunities.csv"
+            )
+            newer = (
+                root / "2026-08-29" / "22-41-18" / "raw" / "22-41-18_trendtide_v3_opportunities.csv"
+            )
             older.write_text("x", encoding="utf-8")
             newer.write_text("y", encoding="utf-8")
 

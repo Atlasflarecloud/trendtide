@@ -10,7 +10,6 @@ from urllib.request import Request, urlopen
 
 from config.settings import AUTOCOMPLETE_RETRIES, AUTOCOMPLETE_TIMEOUT_SECONDS
 
-
 AUTOCOMPLETE_ENDPOINT = "https://suggestqueries.google.com/complete/search"
 REQUEST_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",

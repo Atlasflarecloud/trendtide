@@ -1,0 +1,19 @@
+pre-commit:
+  parallel: true
+  commands:
+    ruff-format:
+      glob: "*.py"
+      run: uv run ruff format {staged_files}
+    ruff-check:
+      glob: "*.py"
+      run: uv run ruff check {staged_files}
+
+commit-msg:
+  commands:
+    commitlint:
+      run: uv run python scripts/commitlint.py {1}
+
+pre-push:
+  commands:
+    tests:
+      run: uv run python -m unittest discover -s tests

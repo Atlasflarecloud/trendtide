@@ -23,7 +23,9 @@ def apply_quality_rules(opportunities: list[Opportunity]) -> list[Opportunity]:
         if hotspot_hits:
             opportunity.hotspot_flags = hotspot_hits
             opportunity.hotspot_risk_score = min(10 + len(hotspot_hits) * 10, 40)
-            opportunity.opportunity_score = max(opportunity.opportunity_score - opportunity.hotspot_risk_score, 0)
+            opportunity.opportunity_score = max(
+                opportunity.opportunity_score - opportunity.hotspot_risk_score, 0
+            )
             opportunity.priority = priority_from_score(opportunity.opportunity_score)
             risk_note = f"命中短期热点规则：{', '.join(hotspot_hits)}。"
             opportunity.risk = f"{risk_note}{opportunity.risk}" if opportunity.risk else risk_note

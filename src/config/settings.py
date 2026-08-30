@@ -1,8 +1,7 @@
 import os
-from typing import Iterable
+from collections.abc import Iterable
 
 from dotenv import load_dotenv
-
 
 load_dotenv()
 
@@ -36,7 +35,12 @@ TRENDS_ENABLED = os.getenv("CHAOXUN_TRENDS_ENABLED", "true").lower() in {"1", "t
 
 HISTORY_DB_PATH = os.getenv("CHAOXUN_HISTORY_DB_PATH", "data/trendtide.sqlite3")
 ENABLE_HISTORY = os.getenv("CHAOXUN_HISTORY_ENABLED", "true").lower() in {"1", "true", "yes", "on"}
-ENABLE_DASHBOARD = os.getenv("CHAOXUN_DASHBOARD_ENABLED", "true").lower() in {"1", "true", "yes", "on"}
+ENABLE_DASHBOARD = os.getenv("CHAOXUN_DASHBOARD_ENABLED", "true").lower() in {
+    "1",
+    "true",
+    "yes",
+    "on",
+}
 NOTIFY_WEBHOOK_URL = os.getenv("CHAOXUN_NOTIFY_WEBHOOK_URL", "")
 NOTIFY_MIN_PRIORITY = os.getenv("CHAOXUN_NOTIFY_MIN_PRIORITY", "高")
 BLACKLIST_KEYWORDS = parse_csv_env(
@@ -45,7 +49,17 @@ BLACKLIST_KEYWORDS = parse_csv_env(
 )
 HOTSPOT_KEYWORDS = parse_csv_env(
     "CHAOXUN_HOTSPOT_KEYWORDS",
-    ["movie", "netflix", "showtime", "celebrity", "lawsuit", "game score", "nyt", "exam", "election"],
+    [
+        "movie",
+        "netflix",
+        "showtime",
+        "celebrity",
+        "lawsuit",
+        "game score",
+        "nyt",
+        "exam",
+        "election",
+    ],
 )
 
 V2_ENABLED = os.getenv("CHAOXUN_V2_ENABLED", "false").lower() in {"1", "true", "yes", "on"}
@@ -54,7 +68,12 @@ V2_REQUEST_TIMEOUT_SECONDS = float(os.getenv("CHAOXUN_V2_REQUEST_TIMEOUT_SECONDS
 V2_COMMUNITY_LIMIT = int(os.getenv("CHAOXUN_V2_COMMUNITY_LIMIT", "5"))
 V2_SITEMAP_LIMIT = int(os.getenv("CHAOXUN_V2_SITEMAP_LIMIT", "5"))
 
-POST_ANALYSIS_ENABLED = os.getenv("CHAOXUN_POST_ANALYSIS_ENABLED", "true").lower() in {"1", "true", "yes", "on"}
+POST_ANALYSIS_ENABLED = os.getenv("CHAOXUN_POST_ANALYSIS_ENABLED", "true").lower() in {
+    "1",
+    "true",
+    "yes",
+    "on",
+}
 POST_ANALYSIS_TOP_N = int(os.getenv("CHAOXUN_POST_ANALYSIS_TOP_N", "60"))
 POST_ANALYSIS_METRICS_PATH = os.getenv("CHAOXUN_POST_ANALYSIS_METRICS_PATH", "")
 

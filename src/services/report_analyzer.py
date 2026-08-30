@@ -13,7 +13,6 @@ from config.settings import POST_ANALYSIS_TOP_N
 from core.seo_metrics import KeywordSeoMetrics
 from output.artifacts import ANALYSIS_JSON_NAME, ANALYSIS_MD_NAME, resolve_analysis_output_dir
 
-
 PRIORITY_ORDER = {"高": 0, "中": 1, "低": 2}
 
 
@@ -169,7 +168,9 @@ def cluster_rows(rows: list[dict]) -> list[dict]:
         buckets[intent].append(keyword)
     return [
         {"cluster": cluster, "count": len(keywords), "keywords": keywords[:10]}
-        for cluster, keywords in sorted(buckets.items(), key=lambda item: len(item[1]), reverse=True)
+        for cluster, keywords in sorted(
+            buckets.items(), key=lambda item: len(item[1]), reverse=True
+        )
     ]
 
 
@@ -177,8 +178,11 @@ def local_summary(rows: list[dict], metrics: dict[str, KeywordSeoMetrics]) -> An
     sorted_rows = sort_rows(rows)
     top_rows = sorted_rows[:POST_ANALYSIS_TOP_N]
     skip_notes = [
-        {"keyword": get_row_value(row, "keyword", "关键词"), "reason": "排在后面或分数较低，先不投入。"}
-        for row in sorted_rows[POST_ANALYSIS_TOP_N:POST_ANALYSIS_TOP_N + 10]
+        {
+            "keyword": get_row_value(row, "keyword", "关键词"),
+            "reason": "排在后面或分数较低，先不投入。",
+        }
+        for row in sorted_rows[POST_ANALYSIS_TOP_N : POST_ANALYSIS_TOP_N + 10]
     ]
     seo_notes = []
     for row in top_rows:
@@ -238,10 +242,10 @@ def build_ai_prompt(rows: list[dict], metrics: dict[str, KeywordSeoMetrics]) -> 
 
 请输出 JSON，结构必须包含：
 - summary: 总结
-- top_opportunities: [{keyword, reason, page_type, urgency, risk}]
-- skip_notes: [{keyword, reason}]
-- cluster_notes: [{cluster, count, keywords}]
-- seo_notes: [{keyword, kgr, ekgr, kdroi, verdict}]
+- top_opportunities: [{{keyword, reason, page_type, urgency, risk}}]
+- skip_notes: [{{keyword, reason}}]
+- cluster_notes: [{{cluster, count, keywords}}]
+- seo_notes: [{{keyword, kgr, ekgr, kdroi, verdict}}]
 - next_actions: [步骤列表]
 
 数据：
@@ -258,7 +262,9 @@ def parse_ai_json(content: str) -> dict:
     return json.loads(text)
 
 
-def analyze_report_with_ai(client, rows: list[dict], metrics: dict[str, KeywordSeoMetrics]) -> AnalysisOutput:
+def analyze_report_with_ai(
+    client, rows: list[dict], metrics: dict[str, KeywordSeoMetrics]
+) -> AnalysisOutput:
     if client is None or not getattr(client, "api_key", None):
         return local_summary(rows, metrics)
 
@@ -282,7 +288,12 @@ def analyze_report_with_ai(client, rows: list[dict], metrics: dict[str, KeywordS
     )
 
 
-def render_markdown(output: AnalysisOutput, source_name: str, rows: list[dict], metrics: dict[str, KeywordSeoMetrics]) -> str:
+def render_markdown(
+    output: AnalysisOutput,
+    source_name: str,
+    rows: list[dict],
+    metrics: dict[str, KeywordSeoMetrics],
+) -> str:
     lines = [
         "# TrendTide 二次分析报告",
         "",
@@ -342,7 +353,9 @@ def render_markdown(output: AnalysisOutput, source_name: str, rows: list[dict], 
     return "\n".join(lines) + "\n"
 
 
-def analyze_report_file(report_path: Path, client=None, metrics_path: Path | None = None, output_dir: Path | None = None) -> tuple[Path, Path]:
+def analyze_report_file(
+    report_path: Path, client=None, metrics_path: Path | None = None, output_dir: Path | None = None
+) -> tuple[Path, Path]:
     rows = [normalize_row(row) for row in load_rows(report_path)]
     rows = sort_rows(rows)
     metrics = load_metrics(metrics_path)
@@ -353,6 +366,8 @@ def analyze_report_file(report_path: Path, client=None, metrics_path: Path | Non
     json_path = target_dir / ANALYSIS_JSON_NAME
 
     md_path.write_text(render_markdown(output, report_path.name, rows, metrics), encoding="utf-8")
-    json_path.write_text(json.dumps(output.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
+    json_path.write_text(
+        json.dumps(output.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8"
+    )
 
     return md_path, json_path

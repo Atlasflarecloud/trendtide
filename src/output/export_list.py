@@ -11,7 +11,6 @@ from pathlib import Path
 from core.filter_v1 import Opportunity
 from output.artifacts import build_report_prefix, build_report_raw_dir
 
-
 FIELDS = [
     ("keyword", "关键词"),
     ("heat_growth", "热度涨幅"),

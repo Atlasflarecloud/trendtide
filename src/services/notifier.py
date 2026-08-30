@@ -9,7 +9,6 @@ from urllib.request import Request, urlopen
 from config.settings import NOTIFY_MIN_PRIORITY, NOTIFY_WEBHOOK_URL
 from core.filter_v1 import Opportunity
 
-
 PRIORITY_ORDER = {"低": 0, "中": 1, "高": 2}
 
 

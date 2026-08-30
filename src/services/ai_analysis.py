@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import json
 
-from config.settings import AI_ANALYSIS_TOP_N, AI_BATCH_SIZE, AI_MAX_RETRIES, AI_MODEL, AI_TIMEOUT_SECONDS
+from config.settings import (
+    AI_ANALYSIS_TOP_N,
+    AI_BATCH_SIZE,
+    AI_MAX_RETRIES,
+    AI_MODEL,
+    AI_TIMEOUT_SECONDS,
+)
 from core.filter_v1 import Opportunity
 
 
@@ -51,8 +57,12 @@ def fallback_analysis(opportunity: Opportunity) -> Opportunity:
     opportunity.search_intent = opportunity.search_intent or "信息探索型"
     opportunity.demand_explanation = f"用户正在搜索与 {keyword} 相关的新工具、教程或替代方案。"
     opportunity.risk = "需要人工复核是否由新闻事件、模型发布或社媒热点短期拉动。"
-    opportunity.landing_suggestion = f"站点 / 工具 / 内容：围绕 {keyword} 做解释页、用例页或轻量生成器。"
-    opportunity.validation_action = "Google 搜索前10结果，优先看近7天页面标题、发布时间和是否已有小站承接。"
+    opportunity.landing_suggestion = (
+        f"站点 / 工具 / 内容：围绕 {keyword} 做解释页、用例页或轻量生成器。"
+    )
+    opportunity.validation_action = (
+        "Google 搜索前10结果，优先看近7天页面标题、发布时间和是否已有小站承接。"
+    )
     opportunity.monetization = "广告：先用内容页或轻工具承接搜索流量，再视留存和复访增加订阅。"
     return opportunity
 
@@ -66,11 +76,15 @@ def parse_json_response(content: str) -> list:
     return json.loads(text)
 
 
-def analyze_opportunities(client, opportunities: list[Opportunity], *, batch_size: int = AI_BATCH_SIZE) -> list[Opportunity]:
+def analyze_opportunities(
+    client, opportunities: list[Opportunity], *, batch_size: int = AI_BATCH_SIZE
+) -> list[Opportunity]:
     if not opportunities:
         return []
 
-    sorted_opportunities = sorted(opportunities, key=lambda item: (-item.opportunity_score, item.keyword))
+    sorted_opportunities = sorted(
+        opportunities, key=lambda item: (-item.opportunity_score, item.keyword)
+    )
     ai_targets = sorted_opportunities[:AI_ANALYSIS_TOP_N]
     fallback_targets = sorted_opportunities[AI_ANALYSIS_TOP_N:]
     analyzed: list[Opportunity] = []
@@ -79,7 +93,7 @@ def analyze_opportunities(client, opportunities: list[Opportunity], *, batch_siz
         print(f"AI 只分析前 {len(ai_targets)} 条，其余 {len(fallback_targets)} 条走本地保底。")
 
     for index in range(0, len(ai_targets), batch_size):
-        batch = ai_targets[index:index + batch_size]
+        batch = ai_targets[index : index + batch_size]
         print(f"AI 分析进度: {min(index + len(batch), len(ai_targets))}/{len(ai_targets)}")
         if client is None or not getattr(client, "api_key", None):
             analyzed.extend(fallback_analysis(item) for item in batch)
@@ -103,9 +117,7 @@ def analyze_opportunities(client, opportunities: list[Opportunity], *, batch_siz
             continue
 
         analysis_by_keyword = {
-            str(item.get("keyword", "")).lower(): item
-            for item in parsed
-            if isinstance(item, dict)
+            str(item.get("keyword", "")).lower(): item for item in parsed if isinstance(item, dict)
         }
 
         for opportunity in batch:
@@ -123,11 +135,15 @@ def analyze_opportunities(client, opportunities: list[Opportunity], *, batch_siz
             if search_intent in {"工具型", "内容型", "比较决策型", "信息探索型"}:
                 opportunity.search_intent = search_intent
             priority = str(item.get("priority", opportunity.priority)).strip()
-            opportunity.priority = priority if priority in {"高", "中", "低"} else opportunity.priority
+            opportunity.priority = (
+                priority if priority in {"高", "中", "低"} else opportunity.priority
+            )
             analyzed.append(opportunity)
 
     if fallback_targets:
         analyzed.extend(fallback_analysis(item) for item in fallback_targets)
 
     priority_order = {"高": 0, "中": 1, "低": 2}
-    return sorted(analyzed, key=lambda item: (priority_order.get(item.priority, 1), -item.opportunity_score))
+    return sorted(
+        analyzed, key=lambda item: (priority_order.get(item.priority, 1), -item.opportunity_score)
+    )

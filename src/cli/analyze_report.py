@@ -13,7 +13,11 @@ from services.report_analyzer import analyze_report_file
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Analyze a TrendTide report CSV/XLSX.")
     parser.add_argument("report", help="Path to report CSV/XLSX or a directory containing one")
-    parser.add_argument("--metrics", default="", help="Optional SEO metrics CSV with keyword,intitle_count,monthly_volume,kd,backlink_cost_usd,click_value_usd")
+    parser.add_argument(
+        "--metrics",
+        default="",
+        help="Optional SEO metrics CSV with keyword,intitle_count,monthly_volume,kd,backlink_cost_usd,click_value_usd",
+    )
     parser.add_argument("--output-dir", default="", help="Optional output directory")
     return parser.parse_args()
 
@@ -32,10 +36,16 @@ def resolve_report_path(raw: str) -> Path:
 def main() -> None:
     args = parse_args()
     report_path = resolve_report_path(args.report)
-    metrics_path = Path(args.metrics) if args.metrics else (Path(POST_ANALYSIS_METRICS_PATH) if POST_ANALYSIS_METRICS_PATH else None)
+    metrics_path = (
+        Path(args.metrics)
+        if args.metrics
+        else (Path(POST_ANALYSIS_METRICS_PATH) if POST_ANALYSIS_METRICS_PATH else None)
+    )
     output_dir = Path(args.output_dir) if args.output_dir else None
     client = build_ai_client()
-    md_path, json_path = analyze_report_file(report_path, client=client, metrics_path=metrics_path, output_dir=output_dir)
+    md_path, json_path = analyze_report_file(
+        report_path, client=client, metrics_path=metrics_path, output_dir=output_dir
+    )
     print(md_path)
     print(json_path)
 

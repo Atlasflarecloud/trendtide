@@ -9,7 +9,6 @@ from pathlib import Path
 
 from core.filter_v1 import Opportunity
 
-
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS opportunities (
     keyword TEXT PRIMARY KEY,

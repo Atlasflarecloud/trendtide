@@ -5,11 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from core.auto_complete import collect_autocomplete_keywords
-from core.filter_v1 import build_autocomplete_opportunities, build_opportunities
-from core.rules import apply_quality_rules
-from core.seed_words import get_seed_words
-from core.trend_crawl import collect_rising_trends
 from config.settings import (
     AUTOCOMPLETE_LIMIT_PER_SEED,
     ENABLE_DASHBOARD,
@@ -22,6 +17,11 @@ from config.settings import (
     V2_MAX_KEYWORDS,
     build_ai_client,
 )
+from core.auto_complete import collect_autocomplete_keywords
+from core.filter_v1 import build_autocomplete_opportunities, build_opportunities
+from core.rules import apply_quality_rules
+from core.seed_words import get_seed_words
+from core.trend_crawl import collect_rising_trends
 from output.artifacts import resolve_analysis_output_dir
 from output.dashboard import export_dashboard
 from output.export_list import export_opportunities
@@ -100,8 +100,13 @@ def export_results(opportunities: list, ai_client) -> tuple[list[Path], list[Pat
 
     analysis_paths: list[Path] = []
     if POST_ANALYSIS_ENABLED and exported_paths:
-        report_candidates = [path for path in exported_paths if path.suffix.lower() in {".csv", ".xlsx"}]
-        report_path = next((path for path in report_candidates if path.suffix.lower() == ".csv"), report_candidates[0] if report_candidates else None)
+        report_candidates = [
+            path for path in exported_paths if path.suffix.lower() in {".csv", ".xlsx"}
+        ]
+        report_path = next(
+            (path for path in report_candidates if path.suffix.lower() == ".csv"),
+            report_candidates[0] if report_candidates else None,
+        )
         if report_path is not None:
             metrics_path = Path(POST_ANALYSIS_METRICS_PATH) if POST_ANALYSIS_METRICS_PATH else None
             md_path, json_path = analyze_report_file(

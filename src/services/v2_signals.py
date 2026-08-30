@@ -6,14 +6,18 @@ import json
 import time
 import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote_plus, urlencode
 from urllib.request import Request, urlopen
 
-from config.settings import V2_COMMUNITY_LIMIT, V2_REQUEST_TIMEOUT_SECONDS, V2_SITEMAP_LIMIT, V2_SITEMAP_URLS
+from config.settings import (
+    V2_COMMUNITY_LIMIT,
+    V2_REQUEST_TIMEOUT_SECONDS,
+    V2_SITEMAP_LIMIT,
+    V2_SITEMAP_URLS,
+)
 from core.filter_v1 import Opportunity, priority_from_score
-
 
 HEADERS = {
     "User-Agent": "TrendTide/0.2 (+https://gitee.com/ArcticFox_1/trendtide)",
@@ -58,7 +62,7 @@ def fetch_json(url: str, params: dict) -> dict | None:
 
 def fetch_hn_evidence(keyword: str) -> list[Evidence]:
     evidence: list[Evidence] = []
-    created_after = int((datetime.now(timezone.utc) - timedelta(days=90)).timestamp())
+    created_after = int((datetime.now(UTC) - timedelta(days=90)).timestamp())
     payload = fetch_json(
         "https://hn.algolia.com/api/v1/search",
         {
@@ -75,14 +79,16 @@ def fetch_hn_evidence(keyword: str) -> list[Evidence]:
         title = str(hit.get("title") or hit.get("story_title") or "").strip()
         if not title or not title_matches_keyword(title, keyword):
             continue
-        evidence.append(Evidence(
-            source="hacker_news",
-            title=title,
-            url=hit.get("url") or f"https://news.ycombinator.com/item?id={hit.get('objectID')}",
-            created_at=str(hit.get("created_at", "")),
-            score=int(hit.get("points") or 0),
-            note="HN recent story",
-        ))
+        evidence.append(
+            Evidence(
+                source="hacker_news",
+                title=title,
+                url=hit.get("url") or f"https://news.ycombinator.com/item?id={hit.get('objectID')}",
+                created_at=str(hit.get("created_at", "")),
+                score=int(hit.get("points") or 0),
+                note="HN recent story",
+            )
+        )
     return evidence[:V2_COMMUNITY_LIMIT]
 
 
@@ -100,14 +106,16 @@ def fetch_product_hunt_evidence(keyword: str) -> list[Evidence]:
         link = (item.findtext("link") or "").strip()
         pub_date = (item.findtext("pubDate") or "").strip()
         if title_matches_keyword(title, keyword):
-            evidence.append(Evidence(
-                source="product_hunt",
-                title=title,
-                url=link,
-                created_at=pub_date,
-                score=1,
-                note="Product Hunt feed",
-            ))
+            evidence.append(
+                Evidence(
+                    source="product_hunt",
+                    title=title,
+                    url=link,
+                    created_at=pub_date,
+                    score=1,
+                    note="Product Hunt feed",
+                )
+            )
         if len(evidence) >= V2_COMMUNITY_LIMIT:
             break
     return evidence
@@ -121,14 +129,16 @@ def fetch_github_trending_evidence(keyword: str) -> list[Evidence]:
     lowered = text.lower()
     tokens = keyword_tokens(keyword)
     if tokens and all(token in lowered for token in tokens[: min(2, len(tokens))]):
-        evidence.append(Evidence(
-            source="github_trending",
-            title=f"GitHub Trending page contains tokens for {keyword}",
-            url="https://github.com/trending",
-            created_at="",
-            score=1,
-            note="HTML token match",
-        ))
+        evidence.append(
+            Evidence(
+                source="github_trending",
+                title=f"GitHub Trending page contains tokens for {keyword}",
+                url="https://github.com/trending",
+                created_at="",
+                score=1,
+                note="HTML token match",
+            )
+        )
     return evidence
 
 
@@ -166,14 +176,16 @@ def fetch_sitemap_evidence(keyword: str) -> list[Evidence]:
             normalized = loc.lower().replace("-", " ").replace("_", " ")
             if not all(token in normalized for token in tokens[: min(3, len(tokens))]):
                 continue
-            evidence.append(Evidence(
-                source="sitemap",
-                title=loc.rsplit("/", 1)[-1] or loc,
-                url=loc,
-                created_at=lastmod,
-                score=1,
-                note=sitemap_url,
-            ))
+            evidence.append(
+                Evidence(
+                    source="sitemap",
+                    title=loc.rsplit("/", 1)[-1] or loc,
+                    url=loc,
+                    created_at=lastmod,
+                    score=1,
+                    note=sitemap_url,
+                )
+            )
             if len(evidence) >= V2_SITEMAP_LIMIT:
                 return evidence
 
@@ -201,7 +213,9 @@ def summarize_v2(opportunity: Opportunity) -> str:
     return "；".join(parts)
 
 
-def enrich_with_v2_signals(opportunities: list[Opportunity], *, max_keywords: int) -> list[Opportunity]:
+def enrich_with_v2_signals(
+    opportunities: list[Opportunity], *, max_keywords: int
+) -> list[Opportunity]:
     for opportunity in opportunities[:max_keywords]:
         print(f"外部验证: {opportunity.keyword}")
         community_evidence = [

@@ -6,7 +6,7 @@ import math
 import time
 from dataclasses import dataclass
 
-from config.settings import TRENDS_ENABLED, TREND_GEOS, TREND_SLEEP_SECONDS, TREND_TIMEFRAME
+from config.settings import TREND_GEOS, TREND_SLEEP_SECONDS, TREND_TIMEFRAME, TRENDS_ENABLED
 
 
 @dataclass(slots=True)
@@ -50,7 +50,7 @@ def collect_rising_trends(keywords: list[str], *, batch_size: int = 5) -> list[R
 
     for geo in TREND_GEOS:
         for index in range(0, len(keywords), batch_size):
-            batch = keywords[index:index + batch_size]
+            batch = keywords[index : index + batch_size]
             if not batch:
                 continue
 
