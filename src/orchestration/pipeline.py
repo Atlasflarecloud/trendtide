@@ -22,6 +22,7 @@ from config.settings import (
     V2_MAX_KEYWORDS,
     build_ai_client,
 )
+from output.artifacts import resolve_analysis_output_dir
 from output.dashboard import export_dashboard
 from output.export_list import export_opportunities
 from services.ai_analysis import analyze_opportunities
@@ -107,7 +108,7 @@ def export_results(opportunities: list, ai_client) -> tuple[list[Path], list[Pat
                 report_path,
                 client=ai_client,
                 metrics_path=metrics_path,
-                output_dir=report_path.parent,
+                output_dir=resolve_analysis_output_dir(report_path),
             )
             analysis_paths.extend([md_path, json_path])
             print("二次分析完成:")

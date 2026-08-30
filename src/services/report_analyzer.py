@@ -11,7 +11,7 @@ from pathlib import Path
 
 from config.settings import POST_ANALYSIS_TOP_N
 from core.seo_metrics import KeywordSeoMetrics
-from output.artifacts import ANALYSIS_JSON_NAME, ANALYSIS_MD_NAME
+from output.artifacts import ANALYSIS_JSON_NAME, ANALYSIS_MD_NAME, resolve_analysis_output_dir
 
 
 PRIORITY_ORDER = {"高": 0, "中": 1, "低": 2}
@@ -348,8 +348,7 @@ def analyze_report_file(report_path: Path, client=None, metrics_path: Path | Non
     metrics = load_metrics(metrics_path)
     output = analyze_report_with_ai(client, rows, metrics)
 
-    target_dir = output_dir or report_path.parent
-    target_dir.mkdir(parents=True, exist_ok=True)
+    target_dir = resolve_analysis_output_dir(report_path, output_dir)
     md_path = target_dir / ANALYSIS_MD_NAME
     json_path = target_dir / ANALYSIS_JSON_NAME
 

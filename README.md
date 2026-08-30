@@ -99,15 +99,16 @@ python src/main.py
 输出会生成在：
 
 ```text
-reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v3_opportunities.*
-reports/<YYYY-MM-DD>/analysis_report.md
-reports/<YYYY-MM-DD>/analysis_report.json
+reports/<YYYY-MM-DD>/<HH-MM-SS>/raw/<HH-MM-SS>_trendtide_v3_opportunities.*
+reports/<YYYY-MM-DD>/<HH-MM-SS>/raw/dashboard.html
+reports/<YYYY-MM-DD>/<HH-MM-SS>/ai/analysis_report.md
+reports/<YYYY-MM-DD>/<HH-MM-SS>/ai/analysis_report.json
 ```
 
 如果你想对某个历史报告单独复跑二次分析：
 
 ```bash
-uv run python src/cli/analyze_report.py reports/2026-08-27/23-00-17_trendtide_v3_opportunities.csv
+uv run python src/cli/analyze_report.py reports/2026-08-27/23-00-17/raw/23-00-17_trendtide_v3_opportunities.csv
 ```
 
 ## 输出字段

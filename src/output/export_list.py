@@ -9,7 +9,7 @@ from html import escape
 from pathlib import Path
 
 from core.filter_v1 import Opportunity
-from output.artifacts import build_report_prefix
+from output.artifacts import build_report_prefix, build_report_raw_dir
 
 
 FIELDS = [
@@ -130,7 +130,8 @@ def export_xlsx(path: Path, rows: list[dict]) -> None:
 
 def export_opportunities(opportunities: list[Opportunity]) -> list[Path]:
     created_at = datetime.now()
-    prefix = build_report_prefix(created_at)
+    raw_dir = build_report_raw_dir(created_at)
+    prefix = build_report_prefix(created_at, output_dir=raw_dir)
 
     rows = build_rows(opportunities)
     csv_path = prefix.with_suffix(".csv")

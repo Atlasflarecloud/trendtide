@@ -410,13 +410,13 @@ uv run python src/main.py
 运行完成后，结果会生成在：
 
 ```text
-reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v3_opportunities.xlsx
-reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v3_opportunities.csv
-reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v3_opportunities.json
-reports/<YYYY-MM-DD>/<HH-MM-SS>_trendtide_v3_opportunities.html
-reports/<YYYY-MM-DD>/dashboard.html
-reports/<YYYY-MM-DD>/analysis_report.md
-reports/<YYYY-MM-DD>/analysis_report.json
+reports/<YYYY-MM-DD>/<HH-MM-SS>/raw/<HH-MM-SS>_trendtide_v3_opportunities.xlsx
+reports/<YYYY-MM-DD>/<HH-MM-SS>/raw/<HH-MM-SS>_trendtide_v3_opportunities.csv
+reports/<YYYY-MM-DD>/<HH-MM-SS>/raw/<HH-MM-SS>_trendtide_v3_opportunities.json
+reports/<YYYY-MM-DD>/<HH-MM-SS>/raw/<HH-MM-SS>_trendtide_v3_opportunities.html
+reports/<YYYY-MM-DD>/<HH-MM-SS>/raw/dashboard.html
+reports/<YYYY-MM-DD>/<HH-MM-SS>/ai/analysis_report.md
+reports/<YYYY-MM-DD>/<HH-MM-SS>/ai/analysis_report.json
 ```
 
 推荐优先查看 `.xlsx` 或 `.html`。
@@ -499,7 +499,7 @@ CHAOXUN_DASHBOARD_ENABLED=true
 每次运行后会生成：
 
 ```text
-reports/<YYYY-MM-DD>/dashboard.html
+reports/<YYYY-MM-DD>/<HH-MM-SS>/raw/dashboard.html
 ```
 
 用浏览器打开即可查看机会分、关键词、需求解释、风险、状态和链接。
@@ -587,12 +587,12 @@ CHAOXUN_POST_ANALYSIS_TOP_N=60
 CHAOXUN_POST_ANALYSIS_METRICS_PATH=""
 ```
 
-主流程会在导出机会清单后，自动对最新报告做二次分析，生成 `analysis_report.md` 和 `analysis_report.json`。
+主流程会在导出机会清单后，自动对最新报告做二次分析，生成 `ai/analysis_report.md` 和 `ai/analysis_report.json`。
 
 也可以单独复跑：
 
 ```bash
-uv run python src/cli/analyze_report.py reports/2026-08-27/23-00-17_trendtide_v3_opportunities.csv
+uv run python src/cli/analyze_report.py reports/2026-08-27/23-00-17/raw/23-00-17_trendtide_v3_opportunities.csv
 ```
 
 如果你有 SEO 指标文件，可额外传入：
