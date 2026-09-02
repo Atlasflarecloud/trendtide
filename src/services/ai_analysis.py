@@ -9,6 +9,7 @@ from config.settings import (
     AI_BATCH_SIZE,
     AI_MAX_RETRIES,
     AI_MODEL,
+    AI_PROGRESS_ENABLED,
     AI_TIMEOUT_SECONDS,
 )
 from core.filter_v1 import Opportunity
@@ -94,7 +95,8 @@ def analyze_opportunities(
 
     for index in range(0, len(ai_targets), batch_size):
         batch = ai_targets[index : index + batch_size]
-        print(f"AI 分析进度: {min(index + len(batch), len(ai_targets))}/{len(ai_targets)}")
+        if AI_PROGRESS_ENABLED:
+            print(f"AI 分析进度: {min(index + len(batch), len(ai_targets))}/{len(ai_targets)}")
         if client is None or not getattr(client, "api_key", None):
             analyzed.extend(fallback_analysis(item) for item in batch)
             continue

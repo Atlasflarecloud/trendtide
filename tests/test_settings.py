@@ -18,6 +18,12 @@ class SettingsTests(TestCase):
             importlib.reload(settings)
             self.assertTrue(settings.EXTERNAL_VALIDATION_ENABLED)
 
+    def test_ai_progress_defaults_on(self) -> None:
+        with patch.dict(os.environ, {}, clear=True):
+            settings = importlib.import_module("config.settings")
+            importlib.reload(settings)
+            self.assertTrue(settings.AI_PROGRESS_ENABLED)
+
     def test_trend_geos_default_to_europe_first(self) -> None:
         with patch.dict(os.environ, {}, clear=True):
             settings = importlib.import_module("config.settings")
