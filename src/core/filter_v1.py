@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from urllib.parse import quote_plus
 
 from config.settings import MIN_RISING_VALUE
@@ -16,6 +16,7 @@ class Opportunity:
     main_countries: list[str]
     is_new_word: str
     source_query: str = ""
+    source_queries: list[str] = field(default_factory=list)
     opportunity_score: int = 0
     search_intent: str = ""
     demand_explanation: str = ""
@@ -36,6 +37,8 @@ class Opportunity:
     notes: str = ""
     hotspot_flags: list[str] | None = None
     hotspot_risk_score: int = 0
+    cleanup_flags: list[str] | None = None
+    cleanup_risk_score: int = 0
     priority: str = "中"
     source: str = "google_trends_rising"
 
@@ -53,6 +56,15 @@ def score_heat_growth(value: int | str) -> int:
     if isinstance(value, str) and value.lower() == "breakout":
         return 60
     return min(int(value) // 500, 50)
+
+
+def rising_sort_value(value: int | str) -> int:
+    if isinstance(value, str) and value.lower() == "breakout":
+        return 10_000
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 0
 
 
 def infer_search_intent(keyword: str) -> str:
@@ -114,6 +126,21 @@ def build_opportunities(
         is_from_new_signal = (
             trend.keyword in autocomplete_set or trend.source_query.lower() in autocomplete_set
         )
+        existing = opportunities.get(trend.keyword)
+        if existing is not None:
+            if trend.source_query and trend.source_query not in existing.source_queries:
+                existing.source_queries.append(trend.source_query)
+            if trend.source_query and not existing.source_query:
+                existing.source_query = trend.source_query
+            for country in trend.countries:
+                if country not in existing.main_countries:
+                    existing.main_countries.append(country)
+            if rising_sort_value(trend.rising_value) > rising_sort_value(existing.heat_growth):
+                existing.heat_growth = trend.rising_value
+            if is_from_new_signal and existing.is_new_word != "3个月内飙升新词机会":
+                existing.is_new_word = "3个月内飙升新词机会"
+            continue
+
         new_word_label = "3个月内飙升新词机会" if is_from_new_signal else "7天Rising候选新词"
         search_intent = infer_search_intent(trend.keyword)
         opportunity_score = calculate_opportunity_score(trend, is_from_new_signal, search_intent)
@@ -124,6 +151,7 @@ def build_opportunities(
             main_countries=trend.countries,
             is_new_word=new_word_label,
             source_query=trend.source_query,
+            source_queries=[trend.source_query] if trend.source_query else [],
             opportunity_score=opportunity_score,
             search_intent=search_intent,
             domain_check_url=build_domain_check_url(trend.keyword),
@@ -135,7 +163,7 @@ def build_opportunities(
         opportunities.values(),
         key=lambda item: (
             item.opportunity_score,
-            10_000 if item.heat_growth == "Breakout" else int(item.heat_growth),
+            rising_sort_value(item.heat_growth),
         ),
         reverse=True,
     )

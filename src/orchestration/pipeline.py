@@ -18,6 +18,7 @@ from config.settings import (
     build_ai_client,
 )
 from core.auto_complete import collect_autocomplete_keywords
+from core.cleaning import apply_data_cleaning
 from core.filter_v1 import build_autocomplete_opportunities, build_opportunities
 from core.rules import apply_quality_rules
 from core.seed_words import get_seed_words
@@ -60,6 +61,8 @@ def collect_opportunities() -> list:
         print("Google Trends 本轮没有返回结果，启用联想词回退机会集。")
         opportunities = build_autocomplete_opportunities(autocomplete_keywords)
 
+    opportunities = apply_data_cleaning(opportunities)
+    print(f"清洗后的新词机会: {len(opportunities)}")
     opportunities = apply_quality_rules(opportunities)
     print(f"过滤后的新词机会: {len(opportunities)}")
     return opportunities

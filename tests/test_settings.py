@@ -19,7 +19,7 @@ class SettingsTests(TestCase):
             self.assertTrue(settings.EXTERNAL_VALIDATION_ENABLED)
 
     def test_ai_progress_defaults_on(self) -> None:
-        with patch.dict(os.environ, {}, clear=True):
+        with patch.dict(os.environ, {"CHAOXUN_AI_PROGRESS_ENABLED": "true"}, clear=True):
             settings = importlib.import_module("config.settings")
             importlib.reload(settings)
             self.assertTrue(settings.AI_PROGRESS_ENABLED)

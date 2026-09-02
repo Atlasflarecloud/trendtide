@@ -23,12 +23,15 @@ def build_analysis_prompt(opportunities: list[Opportunity]) -> str:
             "main_countries": item.main_countries,
             "new_word_judgement": item.is_new_word,
             "source_query": item.source_query,
+            "source_queries": item.source_queries or [],
             "opportunity_score": item.opportunity_score,
             "search_intent": item.search_intent,
             "community_signal_score": item.community_signal_score,
             "community_evidence": item.community_evidence or [],
             "sitemap_signal_score": item.sitemap_signal_score,
             "sitemap_evidence": item.sitemap_evidence or [],
+            "cleanup_flags": item.cleanup_flags or [],
+            "cleanup_risk_score": item.cleanup_risk_score,
         }
         for item in opportunities
     ]
@@ -41,6 +44,7 @@ def build_analysis_prompt(opportunities: list[Opportunity]) -> str:
 - search_intent: 工具型 / 内容型 / 比较决策型 / 信息探索型
 - demand_explanation: 用户真实需求场景，1 句中文
 - risk: 是否可能是短期热点，特别注意国家集中、事件驱动、影视/新闻/名人/考试，以及社区证据不足的风险，1 句中文
+- cleanup_flags: 如果有清洗标签，优先把它们视为噪声提醒
 - landing_suggestion: 可落地产品形态，必须是“站点 / 工具 / 内容”之一开头
 - validation_action: 今天就能做的验证动作，必须包含“Google 搜索前10结果”，如果有社区或 Sitemap 证据也要要求人工复核
 - monetization: 广告 / 订阅 / 模板售卖 / 联盟佣金 / 暂不建议商业化 中选择一个并解释

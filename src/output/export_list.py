@@ -17,6 +17,7 @@ FIELDS = [
     ("main_countries", "主要国家"),
     ("is_new_word", "新词判定"),
     ("source_query", "来源词根"),
+    ("source_queries", "来源词根合集"),
     ("opportunity_score", "机会分"),
     ("search_intent", "搜索意图"),
     ("demand_explanation", "需求解释"),
@@ -37,6 +38,8 @@ FIELDS = [
     ("notes", "备注"),
     ("hotspot_flags", "热点标签"),
     ("hotspot_risk_score", "热点风险分"),
+    ("cleanup_flags", "清洗标签"),
+    ("cleanup_risk_score", "清洗风险分"),
     ("priority", "优先级"),
 ]
 
