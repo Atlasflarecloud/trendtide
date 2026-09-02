@@ -9,12 +9,12 @@ from config.settings import (
     AUTOCOMPLETE_LIMIT_PER_SEED,
     ENABLE_DASHBOARD,
     ENABLE_HISTORY,
+    EXTERNAL_VALIDATION_ENABLED,
+    EXTERNAL_VALIDATION_MAX_KEYWORDS,
     HISTORY_DB_PATH,
     POST_ANALYSIS_ENABLED,
     POST_ANALYSIS_METRICS_PATH,
     SEED_SCAN_LIMIT,
-    V2_ENABLED,
-    V2_MAX_KEYWORDS,
     build_ai_client,
 )
 from core.auto_complete import collect_autocomplete_keywords
@@ -73,11 +73,11 @@ def hydrate_history(opportunities: list) -> tuple[list, HistoryStore | None]:
 
 
 def enrich_external_signals(opportunities: list) -> list:
-    if not V2_ENABLED:
+    if not EXTERNAL_VALIDATION_ENABLED:
         return opportunities
 
-    enriched = enrich_with_v2_signals(opportunities, max_keywords=V2_MAX_KEYWORDS)
-    print(f"外部信号验证完成: {min(len(enriched), V2_MAX_KEYWORDS)}")
+    enriched = enrich_with_v2_signals(opportunities, max_keywords=EXTERNAL_VALIDATION_MAX_KEYWORDS)
+    print(f"外部信号验证完成: {min(len(enriched), EXTERNAL_VALIDATION_MAX_KEYWORDS)}")
     return enriched
 
 

@@ -12,10 +12,10 @@ from urllib.parse import quote_plus, urlencode
 from urllib.request import Request, urlopen
 
 from config.settings import (
-    V2_COMMUNITY_LIMIT,
-    V2_REQUEST_TIMEOUT_SECONDS,
-    V2_SITEMAP_LIMIT,
-    V2_SITEMAP_URLS,
+    EXTERNAL_VALIDATION_COMMUNITY_LIMIT,
+    EXTERNAL_VALIDATION_REQUEST_TIMEOUT_SECONDS,
+    EXTERNAL_VALIDATION_SITEMAP_LIMIT,
+    EXTERNAL_VALIDATION_SITEMAP_URLS,
 )
 from core.filter_v1 import Opportunity, priority_from_score
 
@@ -53,7 +53,7 @@ def fetch_json(url: str, params: dict) -> dict | None:
     query_url = f"{url}?{urlencode(params)}"
     request = Request(query_url, headers=HEADERS)
     try:
-        with urlopen(request, timeout=V2_REQUEST_TIMEOUT_SECONDS) as response:
+        with urlopen(request, timeout=EXTERNAL_VALIDATION_REQUEST_TIMEOUT_SECONDS) as response:
             return json.loads(response.read().decode("utf-8"))
     except (HTTPError, URLError, TimeoutError, ValueError) as exc:
         print(f"外部信号采集跳过: {url} -> {exc}")
@@ -68,7 +68,7 @@ def fetch_hn_evidence(keyword: str) -> list[Evidence]:
         {
             "query": keyword,
             "tags": "story",
-            "hitsPerPage": V2_COMMUNITY_LIMIT,
+            "hitsPerPage": EXTERNAL_VALIDATION_COMMUNITY_LIMIT,
             "numericFilters": f"created_at_i>{created_after}",
         },
     )
@@ -89,7 +89,7 @@ def fetch_hn_evidence(keyword: str) -> list[Evidence]:
                 note="HN recent story",
             )
         )
-    return evidence[:V2_COMMUNITY_LIMIT]
+    return evidence[:EXTERNAL_VALIDATION_COMMUNITY_LIMIT]
 
 
 def fetch_product_hunt_evidence(keyword: str) -> list[Evidence]:
@@ -116,7 +116,7 @@ def fetch_product_hunt_evidence(keyword: str) -> list[Evidence]:
                     note="Product Hunt feed",
                 )
             )
-        if len(evidence) >= V2_COMMUNITY_LIMIT:
+        if len(evidence) >= EXTERNAL_VALIDATION_COMMUNITY_LIMIT:
             break
     return evidence
 
@@ -145,7 +145,7 @@ def fetch_github_trending_evidence(keyword: str) -> list[Evidence]:
 def fetch_sitemap_text(url: str) -> str:
     request = Request(url, headers=HEADERS)
     try:
-        with urlopen(request, timeout=V2_REQUEST_TIMEOUT_SECONDS) as response:
+        with urlopen(request, timeout=EXTERNAL_VALIDATION_REQUEST_TIMEOUT_SECONDS) as response:
             return response.read().decode("utf-8", errors="replace")
     except (HTTPError, URLError, TimeoutError) as exc:
         print(f"Sitemap 采集跳过: {url} -> {exc}")
@@ -155,10 +155,10 @@ def fetch_sitemap_text(url: str) -> str:
 def fetch_sitemap_evidence(keyword: str) -> list[Evidence]:
     evidence: list[Evidence] = []
     tokens = keyword_tokens(keyword)
-    if not tokens or not V2_SITEMAP_URLS:
+    if not tokens or not EXTERNAL_VALIDATION_SITEMAP_URLS:
         return evidence
 
-    for sitemap_url in V2_SITEMAP_URLS:
+    for sitemap_url in EXTERNAL_VALIDATION_SITEMAP_URLS:
         text = fetch_sitemap_text(sitemap_url)
         if not text:
             continue
@@ -186,7 +186,7 @@ def fetch_sitemap_evidence(keyword: str) -> list[Evidence]:
                     note=sitemap_url,
                 )
             )
-            if len(evidence) >= V2_SITEMAP_LIMIT:
+            if len(evidence) >= EXTERNAL_VALIDATION_SITEMAP_LIMIT:
                 return evidence
 
         time.sleep(0.25)
@@ -229,6 +229,13 @@ def enrich_with_v2_signals(
         opportunity.sitemap_evidence = [item.to_dict() for item in sitemap_evidence]
         opportunity.community_signal_score = score_evidence(community_evidence, per_item=8, cap=30)
         opportunity.sitemap_signal_score = score_evidence(sitemap_evidence, per_item=6, cap=20)
+        if not community_evidence and not sitemap_evidence:
+            opportunity.risk = (
+                "外部验证暂无命中，优先级应下调；" + opportunity.risk
+                if opportunity.risk
+                else "外部验证暂无命中，优先级应下调。"
+            )
+            opportunity.opportunity_score = max(opportunity.opportunity_score - 12, 0)
         opportunity.opportunity_score = min(
             opportunity.opportunity_score
             + opportunity.community_signal_score

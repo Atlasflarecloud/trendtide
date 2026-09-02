@@ -4,6 +4,44 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+KD_TO_REF_DOMAINS = [
+    (10, 5),
+    (20, 20),
+    (30, 40),
+    (40, 70),
+    (50, 120),
+    (60, 200),
+    (70, 320),
+    (80, 500),
+    (90, 750),
+    (100, 1100),
+]
+
+REF_DOMAIN_UNIT_COST = [
+    (5, 180.0),
+    (10, 140.0),
+    (20, 102.75),
+    (40, 90.0),
+    (80, 75.0),
+    (10_000, 65.0),
+]
+
+
+def estimate_referring_domains_from_kd(kd: float) -> int:
+    if kd <= 0:
+        return 0
+    for threshold, domains in KD_TO_REF_DOMAINS:
+        if kd <= threshold:
+            return domains
+    return 1300
+
+
+def estimate_ref_domain_unit_cost(ref_domains: int) -> float:
+    for threshold, cost in REF_DOMAIN_UNIT_COST:
+        if ref_domains <= threshold:
+            return cost
+    return 65.0
+
 
 @dataclass(slots=True)
 class KeywordSeoMetrics:
@@ -13,6 +51,16 @@ class KeywordSeoMetrics:
     kd: float | None = None
     backlink_cost_usd: float | None = None
     click_value_usd: float = 0.1
+
+    @property
+    def cpc(self) -> float:
+        return self.click_value_usd
+
+    @property
+    def estimated_referring_domains(self) -> int | None:
+        if self.kd is None:
+            return None
+        return estimate_referring_domains_from_kd(self.kd)
 
     @property
     def kgr(self) -> float | None:
@@ -32,7 +80,10 @@ class KeywordSeoMetrics:
             return self.backlink_cost_usd
         if self.kd is None:
             return None
-        return max(200.0, (self.kd + 1) * 50.0)
+        ref_domains = self.estimated_referring_domains or 0
+        if ref_domains <= 0:
+            return 200.0
+        return ref_domains * estimate_ref_domain_unit_cost(ref_domains)
 
     @property
     def kdroi(self) -> float | None:
@@ -62,3 +113,6 @@ class KeywordSeoMetrics:
             roi_text = "KDROI 缺失"
 
         return f"{kgr_text} / {roi_text}"
+
+    def is_commercial_candidate(self, *, cpc_threshold: float = 1.5, kd_threshold: float = 30.0) -> bool:
+        return self.cpc > cpc_threshold and self.kd is not None and self.kd < kd_threshold

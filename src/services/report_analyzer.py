@@ -14,6 +14,8 @@ from core.seo_metrics import KeywordSeoMetrics
 from output.artifacts import ANALYSIS_JSON_NAME, ANALYSIS_MD_NAME, resolve_analysis_output_dir
 
 PRIORITY_ORDER = {"高": 0, "中": 1, "低": 2}
+COMMERCIAL_CPC_THRESHOLD = 1.5
+COMMERCIAL_KD_THRESHOLD = 30.0
 
 
 @dataclass(slots=True)
@@ -102,7 +104,12 @@ def load_metrics(metrics_path: Path | None) -> dict[str, KeywordSeoMetrics]:
                 monthly_volume=_parse_int(row.get("monthly_volume")),
                 kd=_parse_float(row.get("kd")),
                 backlink_cost_usd=_parse_float(row.get("backlink_cost_usd")),
-                click_value_usd=_parse_float(row.get("click_value_usd")) or 0.1,
+                click_value_usd=(
+                    _parse_float(row.get("cpc"))
+                    or _parse_float(row.get("cpc_usd"))
+                    or _parse_float(row.get("click_value_usd"))
+                    or 0.1
+                ),
             )
     return metrics
 
@@ -113,6 +120,14 @@ def score_row(row: dict) -> int:
         score += 10
     score -= int(row.get("热点风险分") or 0)
     return score
+
+
+def is_commercial_metric(metric: KeywordSeoMetrics | None) -> bool:
+    if metric is None:
+        return False
+    return metric.is_commercial_candidate(
+        cpc_threshold=COMMERCIAL_CPC_THRESHOLD, kd_threshold=COMMERCIAL_KD_THRESHOLD
+    )
 
 
 def get_row_value(row: dict, *names: str, default: str = "") -> str:
@@ -150,12 +165,20 @@ def row_to_opportunity_item(row: dict) -> dict:
     }
 
 
-def sort_rows(rows: list[dict]) -> list[dict]:
+def sort_rows(rows: list[dict], metrics: dict[str, KeywordSeoMetrics]) -> list[dict]:
     return sorted(
         rows,
         key=lambda row: (
             PRIORITY_ORDER.get(str(row.get("优先级", "中")).strip(), 1),
+            0
+            if is_commercial_metric(metrics.get(get_row_value(row, "keyword", "关键词").lower()))
+            else 1,
             -score_row(row),
+            -(
+                metrics.get(get_row_value(row, "keyword", "关键词").lower()).cpc
+                if metrics.get(get_row_value(row, "keyword", "关键词").lower())
+                else 0
+            ),
         ),
     )
 
@@ -174,9 +197,34 @@ def cluster_rows(rows: list[dict]) -> list[dict]:
     ]
 
 
+def commercial_rows(rows: list[dict], metrics: dict[str, KeywordSeoMetrics]) -> list[dict]:
+    items: list[dict] = []
+    for row in rows:
+        keyword = get_row_value(row, "keyword", "关键词").lower()
+        metric = metrics.get(keyword)
+        if not is_commercial_metric(metric):
+            continue
+        items.append(
+            {
+                "keyword": get_row_value(row, "keyword", "关键词"),
+                "cpc": metric.cpc if metric else "",
+                "kd": metric.kd if metric else "",
+                "monthly_volume": metric.monthly_volume if metric else "",
+                "verdict": metric.verdict() if metric else "",
+                "reason": (
+                    f"CPC {metric.cpc:.2f} > {COMMERCIAL_CPC_THRESHOLD}，KD {metric.kd:.1f} < {COMMERCIAL_KD_THRESHOLD}"
+                    if metric and metric.kd is not None
+                    else "满足商用阈值"
+                ),
+            }
+        )
+    return items[:20]
+
+
 def local_summary(rows: list[dict], metrics: dict[str, KeywordSeoMetrics]) -> AnalysisOutput:
-    sorted_rows = sort_rows(rows)
+    sorted_rows = sort_rows(rows, metrics)
     top_rows = sorted_rows[:POST_ANALYSIS_TOP_N]
+    commercial = commercial_rows(rows, metrics)
     skip_notes = [
         {
             "keyword": get_row_value(row, "keyword", "关键词"),
@@ -199,14 +247,23 @@ def local_summary(rows: list[dict], metrics: dict[str, KeywordSeoMetrics]) -> An
             }
         )
 
+    summary = f"本次共有 {len(rows)} 条机会。"
+    if commercial:
+        summary += (
+            f" 其中 {len(commercial)} 条满足 CPC > ${COMMERCIAL_CPC_THRESHOLD} "
+            f"且 KD < {COMMERCIAL_KD_THRESHOLD}，优先看这些商用词。"
+        )
+    summary += f" 优先建议先看前 {len(top_rows)} 条。"
+
     return AnalysisOutput(
-        summary=f"本次共有 {len(rows)} 条机会，优先建议先看前 {len(top_rows)} 条。",
+        summary=summary,
         top_opportunities=[row_to_opportunity_item(row) for row in top_rows[:20]],
         skip_notes=skip_notes,
         cluster_notes=cluster_rows(rows),
         seo_notes=seo_notes[:20],
         next_actions=[
             "先处理高优先级且搜索意图明确的词。",
+            f"优先处理满足 CPC > ${COMMERCIAL_CPC_THRESHOLD} 且 KD < {COMMERCIAL_KD_THRESHOLD} 的商用词。",
             "对短期热点和考试/影视/新闻词直接降权。",
             "如果有 intitle / volume / KD，补算 KGR / EKGR / KDROI 再决定是否做 SEO 页。",
         ],
@@ -222,6 +279,10 @@ def build_ai_prompt(rows: list[dict], metrics: dict[str, KeywordSeoMetrics]) -> 
                 "intitle_count": metric.intitle_count,
                 "monthly_volume": metric.monthly_volume,
                 "kd": metric.kd,
+                "cpc": metric.cpc,
+                "commercial_candidate": metric.is_commercial_candidate(
+                    cpc_threshold=COMMERCIAL_CPC_THRESHOLD, kd_threshold=COMMERCIAL_KD_THRESHOLD
+                ),
                 "kgr": metric.kgr,
                 "ekgr": metric.ekgr,
                 "kdroi": metric.kdroi,
@@ -238,7 +299,8 @@ def build_ai_prompt(rows: list[dict], metrics: dict[str, KeywordSeoMetrics]) -> 
 2. 把关键词分成几个可执行簇
 3. 找出最值得先做的 10-20 个机会
 4. 如果给了 SEO 指标，请结合 KGR / EKGR / KDROI 做判断
-5. 输出尽量保守，不要夸大流量或收益
+5. 如果某个词满足 CPC > 1.5 且 KD < 30，优先归入商用机会
+6. 输出尽量保守，不要夸大流量或收益
 
 请输出 JSON，结构必须包含：
 - summary: 总结
@@ -246,6 +308,7 @@ def build_ai_prompt(rows: list[dict], metrics: dict[str, KeywordSeoMetrics]) -> 
 - skip_notes: [{{keyword, reason}}]
 - cluster_notes: [{{cluster, count, keywords}}]
 - seo_notes: [{{keyword, kgr, ekgr, kdroi, verdict}}]
+- commercial_notes: [{{keyword, cpc, kd, monthly_volume, reason, verdict}}]
 - next_actions: [步骤列表]
 
 数据：
@@ -294,6 +357,7 @@ def render_markdown(
     rows: list[dict],
     metrics: dict[str, KeywordSeoMetrics],
 ) -> str:
+    commercial = commercial_rows(rows, metrics)
     lines = [
         "# TrendTide 二次分析报告",
         "",
@@ -343,6 +407,17 @@ def render_markdown(
         else:
             lines.append("未提供可计算的 SEO 指标。")
 
+        lines.extend(["", "## 商用池"])
+        if commercial:
+            lines.append("| 关键词 | CPC | KD | 月量 | 说明 |")
+            lines.append("|---|---|---|---|---|")
+            for item in commercial[:20]:
+                lines.append(
+                    f"| {item.get('keyword', '')} | {item.get('cpc', '')} | {item.get('kd', '')} | {item.get('monthly_volume', '')} | {item.get('reason', '')} |"
+                )
+        else:
+            lines.append(f"暂无满足 CPC > ${COMMERCIAL_CPC_THRESHOLD} 且 KD < {COMMERCIAL_KD_THRESHOLD} 的词。")
+
     lines.extend(["", "## 下一步动作"])
     if output.next_actions:
         for action in output.next_actions:
@@ -357,8 +432,8 @@ def analyze_report_file(
     report_path: Path, client=None, metrics_path: Path | None = None, output_dir: Path | None = None
 ) -> tuple[Path, Path]:
     rows = [normalize_row(row) for row in load_rows(report_path)]
-    rows = sort_rows(rows)
     metrics = load_metrics(metrics_path)
+    rows = sort_rows(rows, metrics)
     output = analyze_report_with_ai(client, rows, metrics)
 
     target_dir = resolve_analysis_output_dir(report_path, output_dir)
