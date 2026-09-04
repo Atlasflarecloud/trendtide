@@ -15,6 +15,7 @@ from config.settings import (
     POST_ANALYSIS_ENABLED,
     POST_ANALYSIS_METRICS_PATH,
     SEED_SCAN_LIMIT,
+    TREND_GEOS,
     build_ai_client,
 )
 from core.auto_complete import collect_autocomplete_keywords
@@ -39,7 +40,7 @@ class PipelineResult:
     analysis_paths: list[Path]
 
 
-def collect_opportunities() -> list:
+def collect_opportunities(*, trend_geos: list[str] | None = None, trend_region: str = "") -> list:
     seeds = get_seed_words(limit=SEED_SCAN_LIMIT)
     print("观潮 TrendTide 机会工作台 / CHAOXUN-V3")
     print(f"本次扫描词根数: {len(seeds)}")
@@ -50,16 +51,21 @@ def collect_opportunities() -> list:
     )
     print(f"Google 联想候选词: {len(autocomplete_keywords)}")
 
-    rising_trends = collect_rising_trends(seeds + autocomplete_keywords)
+    rising_trends = collect_rising_trends(seeds + autocomplete_keywords, geos=trend_geos)
     print(f"Google Trends 7 天 Rising 词: {len(rising_trends)}")
 
     opportunities = build_opportunities(
         autocomplete_keywords=autocomplete_keywords,
         rising_trends=rising_trends,
+        trend_region=trend_region,
     )
     if not opportunities:
         print("Google Trends 本轮没有返回结果，启用联想词回退机会集。")
         opportunities = build_autocomplete_opportunities(autocomplete_keywords)
+        for opportunity in opportunities:
+            opportunity.trend_region = trend_region or "autocomplete"
+            if trend_geos:
+                opportunity.main_countries = list(trend_geos)
 
     opportunities = apply_data_cleaning(opportunities)
     print(f"清洗后的新词机会: {len(opportunities)}")
@@ -126,8 +132,8 @@ def export_results(opportunities: list, ai_client) -> tuple[list[Path], list[Pat
     return exported_paths, analysis_paths
 
 
-def run_pipeline() -> PipelineResult:
-    opportunities = collect_opportunities()
+def run_pipeline(*, trend_geos: list[str] | None = None, trend_region: str = "") -> PipelineResult:
+    opportunities = collect_opportunities(trend_geos=trend_geos, trend_region=trend_region)
     opportunities, history_store = hydrate_history(opportunities)
     opportunities = enrich_external_signals(opportunities)
     ai_client = build_ai_client()

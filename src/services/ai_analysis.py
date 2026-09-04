@@ -37,20 +37,31 @@ def build_analysis_prompt(opportunities: list[Opportunity]) -> str:
     ]
 
     return f"""
-你是“观潮 TrendTide 需求雷达 V3”的出海机会分析员。请只基于下面 Google Trends 7 天 Rising、Google 联想词、HN / Product Hunt / GitHub Trending / Sitemap 证据做判断，不要编造搜索量、收入、竞品数据。
+你是 TrendTide 的“冷静、苛刻、保守”的独立开发者商业审核员。
 
-对每个关键词输出：
-- keyword
-- search_intent: 工具型 / 内容型 / 比较决策型 / 信息探索型
-- demand_explanation: 用户真实需求场景，1 句中文
-- risk: 是否可能是短期热点，特别注意国家集中、事件驱动、影视/新闻/名人/考试，以及社区证据不足的风险，1 句中文
-- cleanup_flags: 如果有清洗标签，优先把它们视为噪声提醒
-- landing_suggestion: 可落地产品形态，必须是“站点 / 工具 / 内容”之一开头
-- validation_action: 今天就能做的验证动作，必须包含“Google 搜索前10结果”，如果有社区或 Sitemap 证据也要要求人工复核
-- monetization: 广告 / 订阅 / 模板售卖 / 联盟佣金 / 暂不建议商业化 中选择一个并解释
-- priority: 高 / 中 / 低
+你的目标不是找“看起来能做”的点子，而是筛掉绝大多数无工具价值、短命热点、品牌导航词、影视娱乐词、游戏答案词、白嫖词、考试词、新闻词。
 
-只返回 JSON 数组，不要 Markdown，不要额外解释。
+硬规则：
+1. 只能给【真实软件/工具/转换/计算/格式化/检查/生成】类需求正向建议。
+2. 如果关键词不是明确的软件工具需求，直接判定为【无工具价值】。
+3. 如果是品牌词、影视剧、综艺、名人、新闻、赛事、考试、填字游戏、兑换码、攻略、免费下载、no login、free only，直接判定为【不建议做】。
+4. 不要为了“填页面”而编造产品。不要建议做泛内容站、资讯站、百科站、流量站。
+5. 只要能做成极轻量前端单页工具，再给落地建议；否则就拒绝。
+6. 不要编造搜索量、CPC、KD、竞品、收入数据。
+7. 若证据不足，宁可保守拒绝，也不要乐观脑补。
+
+输出要求：
+- 只返回 JSON 数组
+- 每条必须包含：
+  - keyword
+  - search_intent: 工具型 / 内容型 / 比较决策型 / 信息探索型 / 品牌导航型 / 无工具价值
+  - demand_explanation: 1 句中文
+  - risk: 1 句中文，明确指出热点、品牌、低意图、证据不足等问题
+  - landing_suggestion: 以“工具 / 站点 / 内容 / 不建议做”之一开头
+  - validation_action: 必须包含“Google 搜索前10结果”
+  - monetization: 广告 / 订阅 / 模板售卖 / 联盟佣金 / 不建议做
+  - priority: 高 / 中 / 低
+- 如果判定为无工具价值，demand_explanation 直接写“无工具价值”，landing_suggestion 写“不建议做”，monetization 写“不建议做”。
 
 候选词：
 {json.dumps(payload, ensure_ascii=False, indent=2)}
@@ -59,16 +70,23 @@ def build_analysis_prompt(opportunities: list[Opportunity]) -> str:
 
 def fallback_analysis(opportunity: Opportunity) -> Opportunity:
     keyword = opportunity.keyword
+    if opportunity.search_intent in {"品牌导航型", "无工具价值"}:
+        opportunity.search_intent = "无工具价值"
+        opportunity.demand_explanation = "无工具价值"
+        opportunity.risk = "品牌导航、热点或非工具需求，不适合做单页工具。"
+        opportunity.landing_suggestion = "不建议做"
+        opportunity.monetization = "不建议做"
+        opportunity.validation_action = "Google 搜索前10结果，确认是否为品牌、热点、影视或游戏答案词。"
+        return opportunity
+
     opportunity.search_intent = opportunity.search_intent or "信息探索型"
-    opportunity.demand_explanation = f"用户正在搜索与 {keyword} 相关的新工具、教程或替代方案。"
-    opportunity.risk = "需要人工复核是否由新闻事件、模型发布或社媒热点短期拉动。"
-    opportunity.landing_suggestion = (
-        f"站点 / 工具 / 内容：围绕 {keyword} 做解释页、用例页或轻量生成器。"
-    )
+    opportunity.demand_explanation = f"用户正在寻找与 {keyword} 相关的轻量工具或明确解决方案。"
+    opportunity.risk = "需要人工复核是否被热点、品牌或内容站占位。"
+    opportunity.landing_suggestion = f"工具：围绕 {keyword} 做单页计算器、转换器、格式化器或检查器。"
     opportunity.validation_action = (
         "Google 搜索前10结果，优先看近7天页面标题、发布时间和是否已有小站承接。"
     )
-    opportunity.monetization = "广告：先用内容页或轻工具承接搜索流量，再视留存和复访增加订阅。"
+    opportunity.monetization = "广告：先用轻工具承接搜索流量，再看复访决定是否加订阅。"
     return opportunity
 
 

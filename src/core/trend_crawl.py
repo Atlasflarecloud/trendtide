@@ -43,12 +43,38 @@ def _is_rate_limit_error(exc: Exception) -> bool:
     return "429" in text or "too many requests" in text or "ratelimit" in name or "too_many" in name
 
 
-def collect_rising_trends(keywords: list[str], *, batch_size: int = 5) -> list[RisingTrend]:
+def _patch_retry_compat() -> None:
+    try:
+        from requests.packages.urllib3.util.retry import Retry
+    except Exception:
+        return
+
+    if getattr(Retry, "_chaoxun_patched", False):
+        return
+
+    original_init = Retry.__init__
+
+    def patched_init(self, *args, **kwargs):
+        if "method_whitelist" in kwargs and "allowed_methods" not in kwargs:
+            kwargs["allowed_methods"] = kwargs.pop("method_whitelist")
+        return original_init(self, *args, **kwargs)
+
+    Retry.__init__ = patched_init
+    Retry._chaoxun_patched = True
+
+
+def collect_rising_trends(
+    keywords: list[str],
+    *,
+    batch_size: int = 5,
+    geos: list[str] | None = None,
+) -> list[RisingTrend]:
     if not TRENDS_ENABLED:
         print("Trends 已关闭，将跳过 Google Trends 采集。")
         return []
 
     try:
+        _patch_retry_compat()
         from pytrends.request import TrendReq
     except ImportError:
         print("未安装 pytrends，跳过 Trends 采集。请先运行 uv sync。")
@@ -79,7 +105,8 @@ def collect_rising_trends(keywords: list[str], *, batch_size: int = 5) -> list[R
 
     trends: dict[str, RisingTrend] = {}
 
-    for geo in TREND_GEOS:
+    active_geos = geos or TREND_GEOS
+    for geo in active_geos:
         for index in range(0, len(keywords), batch_size):
             batch = keywords[index : index + batch_size]
             if not batch:

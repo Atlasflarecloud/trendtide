@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from config.settings import BLACKLIST_KEYWORDS, HOTSPOT_KEYWORDS
 from core.filter_v1 import Opportunity, priority_from_score
 
 DROP_PATTERNS = {
@@ -47,6 +48,8 @@ PENALTY_PATTERNS = {
 }
 
 SINGLE_TOKEN_BRANDLIKE_MIN_LENGTH = 6
+COMPILED_BLACKLIST = [re.compile(re.escape(item), re.IGNORECASE) for item in BLACKLIST_KEYWORDS if item]
+COMPILED_HOTSPOTS = [re.compile(re.escape(item), re.IGNORECASE) for item in HOTSPOT_KEYWORDS if item]
 
 
 def normalize_text(value: str) -> str:
@@ -64,6 +67,10 @@ def match_patterns(keyword: str, patterns: dict[str, list[str]]) -> list[str]:
 def detect_cleanup_flags(keyword: str) -> list[str]:
     flags = match_patterns(keyword, DROP_PATTERNS)
     flags.extend(match_patterns(keyword, PENALTY_PATTERNS))
+    if any(pattern.search(keyword) for pattern in COMPILED_BLACKLIST):
+        flags.append("hard_blacklist")
+    if any(pattern.search(keyword) for pattern in COMPILED_HOTSPOTS):
+        flags.append("hotspot")
     if len(keyword.split()) == 1 and len(keyword) >= SINGLE_TOKEN_BRANDLIKE_MIN_LENGTH:
         flags.append("single_token_brandlike")
     return sorted(set(flags))
@@ -84,6 +91,8 @@ def cleanup_risk_score(flags: list[str]) -> int:
 def clean_opportunity(opportunity: Opportunity) -> Opportunity | None:
     keyword = normalize_text(opportunity.keyword)
     if not keyword:
+        return None
+    if any(pattern.search(keyword) for pattern in COMPILED_BLACKLIST):
         return None
 
     opportunity.keyword = keyword

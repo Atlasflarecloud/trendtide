@@ -1,9 +1,10 @@
-from orchestration.pipeline import run_pipeline
+from cli.run_cli import main
 
 
 def run() -> None:
-    run_pipeline()
+    main()
 
 
 if __name__ == "__main__":
     run()
+

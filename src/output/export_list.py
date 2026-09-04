@@ -41,6 +41,7 @@ FIELDS = [
     ("cleanup_flags", "清洗标签"),
     ("cleanup_risk_score", "清洗风险分"),
     ("priority", "优先级"),
+    ("trend_region", "趋势区域"),
 ]
 
 

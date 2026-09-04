@@ -41,6 +41,7 @@ class Opportunity:
     cleanup_risk_score: int = 0
     priority: str = "中"
     source: str = "google_trends_rising"
+    trend_region: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -69,6 +70,8 @@ def rising_sort_value(value: int | str) -> int:
 
 def infer_search_intent(keyword: str) -> str:
     lowered = keyword.lower()
+    if is_brand_navigation_keyword(lowered):
+        return "品牌导航型"
     if any(
         token in lowered
         for token in ["checker", "generator", "converter", "calculator", "downloader"]
@@ -79,6 +82,66 @@ def infer_search_intent(keyword: str) -> str:
     if any(token in lowered for token in ["best", "alternative", "vs", "review"]):
         return "比较决策型"
     return "信息探索型"
+
+
+BRAND_BLOCKLIST = {
+    "openai",
+    "chatgpt",
+    "gpt",
+    "gemini",
+    "sora",
+    "claude",
+    "anthropic",
+    "perplexity",
+    "deepseek",
+    "midjourney",
+    "copilot",
+    "canva",
+    "figma",
+    "notion",
+    "jasper",
+    "writesonic",
+    "elevenlabs",
+    "runway",
+    "capcut",
+    "dalle",
+    "adobe",
+    "microsoft",
+    "google",
+    "apple",
+    "meta",
+    "tiktok",
+    "youtube",
+    "netflix",
+    "amazon",
+    "mistral",
+    "hugging face",
+    "huggingface",
+}
+
+
+def is_brand_navigation_keyword(keyword: str) -> bool:
+    lowered = keyword.lower().strip()
+    if not lowered:
+        return False
+    return any(
+        brand == lowered
+        or lowered.startswith(f"{brand} ")
+        or lowered.endswith(f" {brand}")
+        or f" {brand} " in lowered
+        for brand in BRAND_BLOCKLIST
+    )
+
+
+def is_low_value_keyword(keyword: str) -> bool:
+    lowered = keyword.lower().strip()
+    if not lowered:
+        return True
+    if is_brand_navigation_keyword(lowered):
+        return True
+    if any(token in lowered for token in ["free", "no login", "without login", "crack", "torrent"]):
+        return True
+    return False
 
 
 def build_domain_check_url(keyword: str) -> str:
@@ -100,6 +163,8 @@ def calculate_opportunity_score(trend: RisingTrend, is_from_new_signal: bool, in
         score += 10
     elif intent == "内容型":
         score += 8
+    elif intent == "品牌导航型":
+        score -= 40
     return min(score, 100)
 
 
@@ -115,12 +180,15 @@ def build_opportunities(
     *,
     autocomplete_keywords: list[str],
     rising_trends: list[RisingTrend],
+    trend_region: str = "",
 ) -> list[Opportunity]:
     autocomplete_set = {keyword.lower() for keyword in autocomplete_keywords}
     opportunities: dict[str, Opportunity] = {}
 
     for trend in rising_trends:
         if not is_valid_rising(trend.rising_value):
+            continue
+        if is_low_value_keyword(trend.keyword):
             continue
 
         is_from_new_signal = (
@@ -157,6 +225,7 @@ def build_opportunities(
             domain_check_url=build_domain_check_url(trend.keyword),
             trends_url=build_trends_url(trend.keyword),
             priority=priority_from_score(opportunity_score),
+            trend_region=trend_region,
         )
 
     return sorted(
@@ -176,6 +245,8 @@ def build_autocomplete_opportunities(autocomplete_keywords: list[str]) -> list[O
         normalized = keyword.strip().lower()
         if not normalized:
             continue
+        if is_low_value_keyword(normalized):
+            continue
 
         search_intent = infer_search_intent(normalized)
         opportunity_score = 8
@@ -185,6 +256,8 @@ def build_autocomplete_opportunities(autocomplete_keywords: list[str]) -> list[O
             opportunity_score = 12
         elif search_intent == "内容型":
             opportunity_score = 10
+        elif search_intent == "品牌导航型":
+            opportunity_score = 0
 
         opportunities[normalized] = Opportunity(
             keyword=normalized,
@@ -197,6 +270,7 @@ def build_autocomplete_opportunities(autocomplete_keywords: list[str]) -> list[O
             domain_check_url=build_domain_check_url(normalized),
             trends_url=build_trends_url(normalized),
             priority=priority_from_score(opportunity_score),
+            trend_region="autocomplete",
         )
 
     return sorted(opportunities.values(), key=lambda item: item.opportunity_score, reverse=True)

@@ -50,6 +50,36 @@ DEFAULT_TREND_GEOS = [
     "AU",
 ]
 
+TREND_REGION_PRESETS = {
+    "core": ["GB", "US"],
+    "europe": ["GB", "DE", "FR", "NL", "SE", "NO", "DK", "FI", "PL", "IE", "AT", "CH", "IT", "ES", "PT", "RU"],
+    "north_america": ["US", "CA"],
+    "americas": ["US", "CA", "MX", "BR", "AR", "CL", "CO", "PE"],
+    "global": [
+        "GB",
+        "DE",
+        "FR",
+        "NL",
+        "SE",
+        "NO",
+        "DK",
+        "FI",
+        "PL",
+        "IE",
+        "AT",
+        "CH",
+        "IT",
+        "ES",
+        "PT",
+        "RU",
+        "US",
+        "CA",
+        "AU",
+    ],
+}
+
+TREND_REGION_DEFAULT = os.getenv("CHAOXUN_TREND_REGION", "core").lower().strip()
+
 
 AI_API_KEY = os.getenv("AI_API_KEY")
 AI_BASE_URL = os.getenv("AI_BASE_URL", "https://api.deepseek.com")
@@ -66,7 +96,10 @@ AUTOCOMPLETE_LIMIT_PER_SEED = int(os.getenv("CHAOXUN_AUTOCOMPLETE_LIMIT", "10"))
 AUTOCOMPLETE_TIMEOUT_SECONDS = float(os.getenv("CHAOXUN_AUTOCOMPLETE_TIMEOUT_SECONDS", "4"))
 AUTOCOMPLETE_RETRIES = int(os.getenv("CHAOXUN_AUTOCOMPLETE_RETRIES", "2"))
 TREND_GEO = os.getenv("CHAOXUN_TREND_GEO", "GB")
-TREND_GEOS = parse_csv_env("CHAOXUN_TREND_GEOS", DEFAULT_TREND_GEOS)
+TREND_GEOS = parse_csv_env(
+    "CHAOXUN_TREND_GEOS",
+    TREND_REGION_PRESETS.get(TREND_REGION_DEFAULT, DEFAULT_TREND_GEOS),
+)
 TREND_TIMEFRAME = os.getenv("CHAOXUN_TREND_TIMEFRAME", "now 7-d")
 TREND_SLEEP_SECONDS = float(os.getenv("CHAOXUN_TREND_SLEEP_SECONDS", "1.5"))
 TREND_429_COOLDOWN_SECONDS = float(os.getenv("CHAOXUN_TREND_429_COOLDOWN_SECONDS", "60"))
@@ -82,20 +115,62 @@ NOTIFY_WEBHOOK_URL = os.getenv("CHAOXUN_NOTIFY_WEBHOOK_URL", "")
 NOTIFY_MIN_PRIORITY = os.getenv("CHAOXUN_NOTIFY_MIN_PRIORITY", "高")
 BLACKLIST_KEYWORDS = parse_csv_env(
     "CHAOXUN_BLACKLIST_KEYWORDS",
-    ["lyrics", "porn", "torrent", "crack", "coupon", "weather", "lottery"],
+    [
+        "lyrics",
+        "song",
+        "music video",
+        "movie",
+        "film",
+        "tv series",
+        "episode",
+        "ep ",
+        "season ",
+        "recap",
+        "spoiler",
+        "ending explained",
+        "cast",
+        "trailer",
+        "roblx",
+        "roblox",
+        "wordle",
+        "answer key",
+        "answers",
+        "cheat code",
+        "redeem code",
+        "gift code",
+        "promo code",
+        "coupon",
+        "torrent",
+        "crack",
+        "pirated",
+        "porn",
+        "nsfw",
+        "weather",
+        "lottery",
+    ],
 )
 HOTSPOT_KEYWORDS = parse_csv_env(
     "CHAOXUN_HOTSPOT_KEYWORDS",
     [
-        "movie",
-        "netflix",
-        "showtime",
+        "breaking news",
+        "viral",
         "celebrity",
-        "lawsuit",
+        "actor",
+        "actress",
+        "movie",
+        "series",
+        "tv",
+        "netflix",
         "game score",
-        "nyt",
-        "exam",
+        "world cup",
         "election",
+        "lawsuit",
+        "court",
+        "exam",
+        "results",
+        "trending",
+        "controversy",
+        "leak",
     ],
 )
 

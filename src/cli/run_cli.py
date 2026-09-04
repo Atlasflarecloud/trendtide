@@ -1,0 +1,40 @@
+"""CLI entrypoint for TrendTide region-based runs."""
+
+from __future__ import annotations
+
+import argparse
+
+from config.settings import TREND_REGION_PRESETS
+from orchestration.pipeline import run_pipeline
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run TrendTide with a chosen geo region.")
+    parser.add_argument(
+        "--region",
+        default="core",
+        choices=sorted(TREND_REGION_PRESETS.keys()),
+        help="Geo region preset",
+    )
+    parser.add_argument(
+        "--geos",
+        default="",
+        help="Optional custom geo list, comma-separated, overrides --region",
+    )
+    return parser.parse_args()
+
+
+def main() -> None:
+    args = parse_args()
+    trend_geos = [item.strip().upper() for item in args.geos.split(",") if item.strip()] or None
+    trend_region = args.region
+    if trend_geos is not None:
+        trend_region = "custom"
+    print(f"当前趋势区域: {trend_region}")
+    if trend_geos is not None:
+        print(f"自定义 GEO: {', '.join(trend_geos)}")
+    run_pipeline(trend_geos=trend_geos, trend_region=trend_region)
+
+
+if __name__ == "__main__":
+    main()
