@@ -18,6 +18,7 @@
 - 手动整理 Excel，形成可执行的机会清单。
 
 观潮 TrendTide V3 的目标，是把这套高频、重复、但很有价值的调研流程自动化，并进一步沉淀为一个轻量机会工作台：既能发现新词，也能记录历史、追踪状态、生成看板和推送高优先级机会。
+当前默认趋势区域已收敛到 `core`，实际只跑 `GB + US`，优先保证数据质量而不是覆盖更多国家。
 在此基础上，V3 还增加了“报告二次分析”阶段：先爬取并导出机会清单，再对生成的 CSV / XLSX 做第二轮 LLM 或本地分析，把原始机会整理成更接近决策层的结论。
 
 ## 2. 产品定位
@@ -36,9 +37,9 @@ V3 解决三个核心问题：
 
 - 只做新词机会，不做老词竞争分析。
 - 只保留高 ROI 免费数据源：Google Autocomplete 和 Google Trends。
-- V3 增强层只使用免费公开信号：HN Algolia、Product Hunt Feed、GitHub Trending、公开 Sitemap。
+- 增强层只使用免费公开信号：HN Algolia、Product Hunt Feed、GitHub Trending、公开 Sitemap。
 - 时间范围固定为最近 7 天，优先关注 Rising 飙升词。
-- 以内置词根库驱动扫描，减少人工输入。
+- 以内置高纯度词根库驱动扫描，减少多义泛词噪音。
 - AI 只做需求解释和判断辅助，不编造搜索量、收入、竞品数据。
 - 输出必须能直接支持下一步动作：查域名、看搜索结果、做页面或工具。
 
@@ -46,7 +47,7 @@ V3 解决三个核心问题：
 
 ### 4.1 内置词根库
 
-系统内置出海常用词根种子库，用于驱动每天的关键词扫描。
+系统内置高纯度工具意图词根种子库，用于驱动每天的关键词扫描。
 
 对应文件：
 
@@ -304,6 +305,7 @@ py-buniss/
 `main.py` 只负责启动，`pipeline.py` 负责串联全流程，`artifacts.py` 负责统一报告和输出文件路径。
 
 旧版 RSS 简报模块已移除，V3 主流程使用新的 `src/services/v2_signals.py` 外部验证层。
+代码里仍沿用 `v2_signals` 的历史命名，但它现在表示“外部证据验证层”，不是产品版本号。
 
 ## 8. 环境配置
 
@@ -325,7 +327,8 @@ CHAOXUN_AUTOCOMPLETE_LIMIT=10
 CHAOXUN_AUTOCOMPLETE_TIMEOUT_SECONDS=4
 CHAOXUN_AUTOCOMPLETE_RETRIES=2
 CHAOXUN_TREND_GEO=GB
-CHAOXUN_TREND_GEOS="GB,DE,FR,NL,SE,NO,DK,FI,PL,IE,AT,CH,IT,ES,PT,RU,US,CA,AU"
+CHAOXUN_TREND_REGION=core
+CHAOXUN_TREND_GEOS="GB,US"
 CHAOXUN_TREND_TIMEFRAME="now 7-d"
 CHAOXUN_TREND_SLEEP_SECONDS=1.5
 CHAOXUN_TREND_429_COOLDOWN_SECONDS=60
@@ -340,7 +343,7 @@ CHAOXUN_DASHBOARD_ENABLED=true
 CHAOXUN_NOTIFY_WEBHOOK_URL=""
 CHAOXUN_NOTIFY_MIN_PRIORITY="高"
 CHAOXUN_BLACKLIST_KEYWORDS="lyrics,porn,torrent,crack,coupon,weather,lottery"
-CHAOXUN_HOTSPOT_KEYWORDS="movie,netflix,showtime,celebrity,lawsuit,game score,nyt,exam,election"
+CHAOXUN_HOTSPOT_KEYWORDS="breaking news,viral,celebrity,actor,actress,movie,series,tv,netflix,game score,world cup,election,lawsuit,court,exam,results,trending,controversy,leak"
 
 CHAOXUN_V2_ENABLED=false
 CHAOXUN_V2_MAX_KEYWORDS=12
@@ -368,7 +371,8 @@ CHAOXUN_V2_SITEMAP_URLS=""
 | CHAOXUN_AUTOCOMPLETE_TIMEOUT_SECONDS | Google 联想接口单次连接和读取超时秒数 |
 | CHAOXUN_AUTOCOMPLETE_RETRIES | Google 联想接口失败重试次数 |
 | CHAOXUN_TREND_GEO | Trends 查询地区，默认 GB |
-| CHAOXUN_TREND_GEOS | 多地区 Trends 查询列表，逗号分隔 |
+| CHAOXUN_TREND_REGION | 趋势区域预设，默认 core（GB + US） |
+| CHAOXUN_TREND_GEOS | Trends 查询列表，默认 GB,US |
 | CHAOXUN_TREND_TIMEFRAME | Trends 时间范围，默认最近 7 天 |
 | CHAOXUN_TREND_SLEEP_SECONDS | Trends 请求间隔，降低限流风险 |
 | CHAOXUN_TREND_429_COOLDOWN_SECONDS | 某个 geo 命中 429 后的冷却秒数 |
@@ -534,18 +538,19 @@ CHAOXUN_V2_MAX_KEYWORDS=12
 
 系统会对前 12 个高分关键词补充 HN、Product Hunt、GitHub Trending 和 Sitemap 信号。
 
-### 10.9 多地区趋势比较
+### 10.9 趋势区域
 
-配置多个 Google Trends 地区：
+默认只跑 `core`，也就是 `GB + US`：
 
 ```env
-CHAOXUN_TREND_GEOS="GB,DE,FR,NL,SE,NO,DK,FI,PL,IE,AT,CH,IT,ES,PT,RU,US,CA,AU"
+CHAOXUN_TREND_REGION=core
+CHAOXUN_TREND_GEOS="GB,US"
 ```
 
-输出里的 `主要国家` 会显示命中的地区列表。跑得慢时可以先只保留：
+输出里的 `主要国家` 会显示命中的地区列表。当前默认不再做多国家大盘扫，只保留这两个核心市场。
 
 ```env
-CHAOXUN_TREND_GEOS="GB"
+CHAOXUN_TREND_GEOS="GB,US"
 ```
 
 ### 10.10 历史趋势数据库
@@ -637,7 +642,7 @@ uv run python src/cli/analyze_report.py reports/2026-08-27/23-00-17_trendtide_v3
 - 增加轻量 Web 看板。
 - 增加 Notion / 飞书 / 邮件推送。
 - 增加 Product Hunt、GitHub Trending 等产品/开发者信号。
-- 增加多地区趋势比较。
+- 增加趋势区域预设，默认只保留 `core=GB+US`。
 - 增加历史趋势数据库。
 - 增加机会追踪状态：待验证、已建站、已放弃、持续观察。
 - 增加团队协作和任务分配。

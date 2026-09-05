@@ -9,8 +9,9 @@
 
 - 只做 3 个月内飙升的新词机会，不做老词竞争分析。
 - 数据源只使用 Google Autocomplete 和 Google Trends 7 天 Rising。
+- 默认趋势区域是 `core`，只跑 `GB + US`，避免一上来扫太多国家。
 - 可选增强 HN / Product Hunt / GitHub Trending / Sitemap 外部验证信号。
-- 内置 shipsolo 词根种子库，默认每日可轮询扫描。
+- 内置高纯度工具型词根种子库，默认只保留 calculator / converter / formatter / generator / checker / validator / extractor / humanizer。
 - AI 输出需求场景、短期热点风险、搜索意图、落地产品形态、变现方式、优先级。
 - 主流程默认只让 AI 详细分析前 60 条高分机会，其余走本地保底。
 - 输出 `xlsx`、`csv`、`json` 和 `html` 机会清单。
@@ -70,11 +71,15 @@ CHAOXUN_AUTOCOMPLETE_LIMIT=10
 CHAOXUN_AUTOCOMPLETE_TIMEOUT_SECONDS=4
 CHAOXUN_AUTOCOMPLETE_RETRIES=2
 CHAOXUN_TREND_GEO=GB
-CHAOXUN_TREND_GEOS="GB,DE,FR,NL,SE,NO,DK,FI,PL,IE,AT,CH,IT,ES,PT,RU,US,CA,AU"
+CHAOXUN_TREND_REGION=core
+CHAOXUN_TREND_GEOS="GB,US"
 CHAOXUN_TRENDS_ENABLED=true
 CHAOXUN_TREND_429_COOLDOWN_SECONDS=60
 CHAOXUN_TREND_REQUEST_RETRIES=2
 CHAOXUN_TREND_REQUEST_BACKOFF_FACTOR=0.5
+
+CHAOXUN_BLACKLIST_KEYWORDS="lyrics,song,music video,movie,film,tv series,episode,recap,spoiler,ending explained,cast,trailer,roblox,wordle,answer key,answers,cheat code,redeem code,gift code,promo code,coupon,torrent,crack,pirated,porn,nsfw,weather,lottery"
+CHAOXUN_HOTSPOT_KEYWORDS="breaking news,viral,celebrity,actor,actress,movie,series,tv,netflix,game score,world cup,election,lawsuit,court,exam,results,trending,controversy,leak"
 
 CHAOXUN_HISTORY_ENABLED=true
 CHAOXUN_DASHBOARD_ENABLED=true
@@ -101,6 +106,14 @@ CHAOXUN_AI_ENABLED=false
 
 ```env
 CHAOXUN_TRENDS_ENABLED=false
+```
+
+如果你只想跑英美趋势，保持默认即可；也可以手动指定：
+
+```bash
+uv run python src/main.py --region core
+uv run python src/main.py --region north_america
+uv run python src/main.py --geos GB,US
 ```
 
 ## 运行
@@ -133,7 +146,7 @@ uv run python src/cli/analyze_report.py reports/2026-08-27/23-00-17/raw/23-00-17
 
 ## 输出字段
 
-关键词｜热度涨幅｜主要国家｜新词判定｜来源词根｜机会分｜搜索意图｜需求解释｜风险｜落地建议｜今日验证动作｜变现方式｜域名检查｜趋势复核｜社区信号分｜社区证据｜Sitemap信号分｜Sitemap证据｜首次发现｜最近出现｜出现次数｜状态｜备注｜热点标签｜热点风险分｜优先级
+关键词｜热度涨幅｜主要国家｜新词判定｜来源词根｜机会分｜搜索意图｜需求解释｜风险｜落地建议｜今日验证动作｜变现方式｜域名检查｜趋势复核｜社区信号分｜社区证据｜Sitemap信号分｜Sitemap证据｜首次发现｜最近出现｜出现次数｜状态｜备注｜热点标签｜热点风险分｜清洗标签｜清洗风险分｜优先级｜趋势区域
 
 ## 已完成路线图
 
@@ -144,7 +157,7 @@ uv run python src/cli/analyze_report.py reports/2026-08-27/23-00-17/raw/23-00-17
 - 轻量 Web 看板：每次导出生成 `dashboard.html`。
 - Notion / 飞书 / 通用 Webhook：配置 `CHAOXUN_NOTIFY_WEBHOOK_URL` 后推送高优先级机会。
 - Product Hunt、GitHub Trending：作为外部开发者/产品信号。
-- 多地区趋势比较：配置 `CHAOXUN_TREND_GEOS`。
+- 趋势区域切换：默认 `core` 只跑 `GB + US`，也可用 `CHAOXUN_TREND_REGION` 或 `CHAOXUN_TREND_GEOS` 切换。
 - 机会追踪状态：导出字段包含 `状态 / 备注`，历史库会持续保留。
 
 ## 更新机会状态
@@ -155,7 +168,7 @@ uv run python src/cli/status_cli.py "ai video generator" --status "持续观察"
 
 ## 文章方法论对应
 
-- 《怎样用 Google 挖掘新词需求》：落实为 122 词根、Autocomplete 三种扫描、Trends 7 天 Rising、新词机会清单。
+- 《怎样用 Google 挖掘新词需求》：落实为高纯度工具型词根、Autocomplete、Trends 7 天 Rising、新词机会清单。
 - 《AI 出海需求挖掘方法》：落实为 AI 解释需求、国家/事件风险、可落地形态和优先级，不把搜索信号直接当商业结论。
 - 《独立开发者出海指南》：落实为站点 / 工具 / 内容三类最小产品形态，并补充变现方式和域名检查入口。
 - 《离开大厂第一个月》：落实为“今日验证动作”，把机会清单变成每天可执行的调研与建站节奏。

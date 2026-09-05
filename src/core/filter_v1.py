@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass, field
 from urllib.parse import quote_plus
 
@@ -74,7 +75,26 @@ def infer_search_intent(keyword: str) -> str:
         return "品牌导航型"
     if any(
         token in lowered
-        for token in ["checker", "generator", "converter", "calculator", "downloader"]
+        for token in [
+            "checker",
+            "generator",
+            "converter",
+            "calculator",
+            "downloader",
+            "solver",
+            "formatter",
+            "validator",
+            "extractor",
+            "humanizer",
+            "translator",
+            "summarizer",
+            "parser",
+            "scanner",
+            "analyzer",
+            "editor",
+            "planner",
+            "compressor",
+        ]
     ):
         return "工具型"
     if any(token in lowered for token in ["how to", "guide", "tutorial", "example", "template"]):
@@ -119,6 +139,61 @@ BRAND_BLOCKLIST = {
     "huggingface",
 }
 
+DOMAIN_SUFFIXES = {"com", "net", "io", "co", "ai", "app", "dev", "site", "tech"}
+
+TOOL_INTENT_TOKENS = {
+    "calculator",
+    "converter",
+    "formatter",
+    "generator",
+    "checker",
+    "validator",
+    "extractor",
+    "humanizer",
+    "solver",
+    "translator",
+    "summarizer",
+    "parser",
+    "scanner",
+    "analyzer",
+    "editor",
+    "planner",
+    "compressor",
+    "downloader",
+    "converter",
+    "lookup",
+    "compare",
+    "compare",
+    "ratio",
+    "budget",
+    "tax",
+    "salary",
+    "mortgage",
+    "loan",
+    "roi",
+    "margin",
+    "vat",
+    "age",
+    "calorie",
+    "investment",
+    "amortization",
+    "profit",
+    "debt",
+    "grade",
+    "scientific",
+    "unit",
+    "currency",
+    "password",
+    "email",
+    "json",
+    "csv",
+    "yaml",
+    "xml",
+    "pdf",
+    "image",
+    "qr",
+}
+
 
 def is_brand_navigation_keyword(keyword: str) -> bool:
     lowered = keyword.lower().strip()
@@ -133,13 +208,36 @@ def is_brand_navigation_keyword(keyword: str) -> bool:
     )
 
 
+def looks_domain_like(keyword: str) -> bool:
+    lowered = keyword.lower().strip()
+    if not lowered:
+        return True
+    if "." in lowered:
+        return True
+    parts = lowered.split()
+    if len(parts) >= 2 and parts[-1] in DOMAIN_SUFFIXES:
+        return True
+    if len(parts) == 1 and re.fullmatch(r"[a-z0-9-]{2,}", lowered):
+        return lowered not in TOOL_INTENT_TOKENS
+    return False
+
+
+def contains_tool_intent(keyword: str) -> bool:
+    lowered = keyword.lower()
+    return any(token in lowered for token in TOOL_INTENT_TOKENS)
+
+
 def is_low_value_keyword(keyword: str) -> bool:
     lowered = keyword.lower().strip()
     if not lowered:
         return True
     if is_brand_navigation_keyword(lowered):
         return True
+    if looks_domain_like(lowered):
+        return True
     if any(token in lowered for token in ["free", "no login", "without login", "crack", "torrent"]):
+        return True
+    if not contains_tool_intent(lowered):
         return True
     return False
 

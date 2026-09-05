@@ -2,7 +2,7 @@
 
 SEED_WORDS_BY_CATEGORY: dict[str, list[str]] = {
     "calculator": [
-        "calculator",
+        "age calculator",
         "mortgage calculator",
         "loan calculator",
         "salary calculator",
@@ -10,9 +10,10 @@ SEED_WORDS_BY_CATEGORY: dict[str, list[str]] = {
         "vat calculator",
         "roi calculator",
         "margin calculator",
+        "amortization calculator",
+        "calorie deficit calculator",
     ],
     "converter": [
-        "converter",
         "unit converter",
         "currency converter",
         "pdf converter",
@@ -21,24 +22,19 @@ SEED_WORDS_BY_CATEGORY: dict[str, list[str]] = {
         "csv converter",
     ],
     "formatter": [
-        "formatter",
         "json formatter",
         "csv formatter",
         "yaml formatter",
         "xml formatter",
         "code formatter",
-        "text formatter",
     ],
     "generator": [
-        "generator",
         "password generator",
         "qr code generator",
         "invoice generator",
         "slug generator",
-        "username generator",
     ],
     "checker": [
-        "checker",
         "grammar checker",
         "plagiarism checker",
         "readability checker",
@@ -46,21 +42,18 @@ SEED_WORDS_BY_CATEGORY: dict[str, list[str]] = {
         "broken link checker",
     ],
     "humanizer": [
-        "humanizer",
         "ai humanizer",
         "text humanizer",
         "paraphraser",
         "rewrite tool",
     ],
     "validator": [
-        "validator",
         "email validator",
         "json validator",
         "password strength checker",
         "domain checker",
     ],
     "extractor": [
-        "extractor",
         "text extractor",
         "metadata extractor",
         "image metadata extractor",

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from config.settings import BLACKLIST_KEYWORDS, HOTSPOT_KEYWORDS
-from core.filter_v1 import Opportunity, priority_from_score
+from core.filter_v1 import Opportunity, is_low_value_keyword, priority_from_score
 
 DROP_PATTERNS = {
     "answer_key": [
@@ -93,6 +93,8 @@ def clean_opportunity(opportunity: Opportunity) -> Opportunity | None:
     if not keyword:
         return None
     if any(pattern.search(keyword) for pattern in COMPILED_BLACKLIST):
+        return None
+    if is_low_value_keyword(keyword):
         return None
 
     opportunity.keyword = keyword
