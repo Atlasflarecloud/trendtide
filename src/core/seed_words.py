@@ -1,62 +1,54 @@
-"""High-purity seed words for TrendTide."""
+"""High-intent scenario seed words for TrendTide."""
 
 SEED_WORDS_BY_CATEGORY: dict[str, list[str]] = {
-    "calculator": [
+    "life_calculator": [
+        "pregnancy calculator",
         "age calculator",
-        "mortgage calculator",
-        "loan calculator",
-        "salary calculator",
-        "tax calculator",
-        "vat calculator",
-        "roi calculator",
-        "margin calculator",
-        "amortization calculator",
+        "sleep calculator",
+        "baby due date calculator",
+        "birthday age calculator",
+    ],
+    "money_calculator": [
+        "cost calculator",
+        "moving cost calculator",
+        "renovation cost calculator",
+        "wedding cost calculator",
+        "salary after tax calculator",
+    ],
+    "ratio_calculator": [
+        "ratio calculator",
+        "aspect ratio calculator",
+        "dilution ratio calculator",
+        "gear ratio calculator",
+        "debt to income ratio calculator",
+    ],
+    "size_chart": [
+        "size chart converter",
+        "ring size chart converter",
+        "shoe size chart converter",
+        "bra size chart calculator",
+        "clothing size chart converter",
+    ],
+    "home_calculator": [
+        "paint cost calculator",
+        "flooring cost calculator",
+        "tile cost calculator",
+        "concrete cost calculator",
+        "fence cost calculator",
+    ],
+    "health_calculator": [
         "calorie deficit calculator",
+        "protein intake calculator",
+        "water intake calculator",
+        "macro ratio calculator",
+        "pace calculator",
     ],
-    "converter": [
-        "unit converter",
-        "currency converter",
-        "pdf converter",
-        "image converter",
-        "json converter",
-        "csv converter",
-    ],
-    "formatter": [
-        "json formatter",
-        "csv formatter",
-        "yaml formatter",
-        "xml formatter",
-        "code formatter",
-    ],
-    "generator": [
-        "password generator",
-        "qr code generator",
-        "invoice generator",
-        "slug generator",
-    ],
-    "checker": [
-        "grammar checker",
-        "plagiarism checker",
-        "readability checker",
-        "seo checker",
-        "broken link checker",
-    ],
-    "humanizer": [
-        "ai humanizer",
-        "text humanizer",
-        "paraphraser",
-        "rewrite tool",
-    ],
-    "validator": [
-        "email validator",
-        "json validator",
-        "password strength checker",
-        "domain checker",
-    ],
-    "extractor": [
-        "text extractor",
-        "metadata extractor",
-        "image metadata extractor",
+    "pet_calculator": [
+        "dog pregnancy calculator",
+        "dog age calculator",
+        "cat age calculator",
+        "dog crate size calculator",
+        "puppy weight calculator",
     ],
 }
 

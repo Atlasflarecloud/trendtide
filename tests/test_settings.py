@@ -17,8 +17,12 @@ class SettingsTests(TestCase):
             importlib.reload(settings)
             self.assertTrue(settings.AI_PROGRESS_ENABLED)
 
-    def test_trend_geos_default_to_us_gb(self) -> None:
-        with patch.dict(os.environ, {"CHAOXUN_TREND_GEOS": "US,GB"}, clear=True):
+    def test_trend_core_geos_cover_high_frequency_markets(self) -> None:
+        with patch.dict(
+            os.environ,
+            {"CHAOXUN_TREND_REGION": "core", "CHAOXUN_TREND_GEOS": ""},
+            clear=True,
+        ):
             settings = importlib.import_module("config.settings")
             importlib.reload(settings)
-            self.assertEqual(settings.TREND_GEOS, ["US", "GB"])
+            self.assertEqual(settings.TREND_GEOS, ["CA", "AU", "GB", "US"])

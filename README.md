@@ -7,14 +7,16 @@ TrendTide V4 不再是“机会工作台”，而是一把给独立开发者晚�
 
 它只做一件事：
 
-> 从高纯度工具词根出发，抓 Google Autocomplete 和 Google Trends US/GB Rising，筛掉非工具型噪音，把 Top 5 关键词整理成可直接开 Next.js 工具站的交付包。
+> 从高纯度复合工具词根出发，抓 Google Autocomplete 和 Google Trends CA/AU/GB/US Rising，筛掉短词和非工具型噪音，把 Top 5 关键词整理成可直接开 Next.js 工具站的交付包。
 
 ## 当前能力
 
 - 单入口手动运行，适合每天晚上跑一次。
-- 核心链路只保留 `Seed Words -> Google Autocomplete -> Google Trends (US/GB)`。
+- 核心链路只保留 `Seed Words -> Google Autocomplete -> Google Trends (CA/AU/GB/US)`。
+- `core` 默认跑加拿大、澳大利亚、英国、美国这四个高频英语市场。
 - 按词根写入本地 JSON 缓存，网络中断、429 或重跑时可跳过已完成词根。
-- 规则前置粗筛，只保留 calculator / generator / converter / tracker / tool / chart / formula 等工具意图词。
+- 词根下沉到自带场景的复合词，例如 pregnancy calculator、sleep calculator、cost calculator、size chart converter。
+- 规则前置粗筛，只保留三词及以上的 calculator / generator / converter / tracker / tool / chart / formula 等工具意图词。
 - 黑名单硬过滤娱乐八卦、影视、新闻、大选、兑换码、答案、盗版等短命热点。
 - 只把粗筛后的 Top 10 送入 LLM，避免浪费 AI 算力。
 - 最终只输出一个 Markdown 汇总文件，包含关键词、Slug、SEO Title、H1、核心逻辑/公式和复核链接。
@@ -56,7 +58,7 @@ CHAOXUN_AUTOCOMPLETE_TIMEOUT_SECONDS=4
 CHAOXUN_AUTOCOMPLETE_RETRIES=2
 
 CHAOXUN_TREND_REGION=core
-CHAOXUN_TREND_GEOS="US,GB"
+CHAOXUN_TREND_GEOS="CA,AU,GB,US"
 CHAOXUN_TREND_TIMEFRAME="now 7-d"
 CHAOXUN_TREND_SLEEP_SECONDS=1.5
 CHAOXUN_TREND_429_COOLDOWN_SECONDS=60
@@ -83,7 +85,7 @@ uv run python src/main.py
 
 ```bash
 uv run python src/main.py --region core
-uv run python src/main.py --geos US,GB
+uv run python src/main.py --geos CA,AU,GB,US
 ```
 
 输出文件：

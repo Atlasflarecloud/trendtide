@@ -1,4 +1,4 @@
-"""CHAOXUN-V1 opportunity filtering rules."""
+"""TrendTide V4 opportunity filtering rules."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ from urllib.parse import quote_plus
 
 from config.settings import MIN_RISING_VALUE
 from core.trend_crawl import RisingTrend
+
+MIN_KEYWORD_WORDS = 3
 
 
 @dataclass(slots=True)
@@ -76,14 +78,11 @@ def infer_search_intent(keyword: str) -> str:
             "formula",
             "downloader",
             "solver",
-            "formatter",
             "validator",
             "extractor",
-            "humanizer",
             "translator",
             "summarizer",
             "parser",
-            "scanner",
             "analyzer",
             "editor",
             "planner",
@@ -142,17 +141,14 @@ TOOL_INTENT_TOKENS = {
     "tool",
     "chart",
     "formula",
-    "formatter",
     "generator",
     "checker",
     "validator",
     "extractor",
-    "humanizer",
     "solver",
     "translator",
     "summarizer",
     "parser",
-    "scanner",
     "analyzer",
     "editor",
     "planner",
@@ -226,6 +222,8 @@ def contains_tool_intent(keyword: str) -> bool:
 def is_low_value_keyword(keyword: str) -> bool:
     lowered = keyword.lower().strip()
     if not lowered:
+        return True
+    if len(lowered.split()) < MIN_KEYWORD_WORDS:
         return True
     if is_brand_navigation_keyword(lowered):
         return True

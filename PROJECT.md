@@ -51,7 +51,7 @@ V4 已删除或从主流程移除以下模块：
 ```text
 Seed Words
   -> Google Autocomplete
-  -> Google Trends Rising (US/GB)
+  -> Google Trends Rising (CA/AU/GB/US)
   -> 本地缓存 checkpoint
   -> 工具意图粗筛
   -> 黑名单硬过滤
@@ -75,16 +75,23 @@ src/orchestration/pipeline.py
 src/core/seed_words.py
 ```
 
-词根只保留高纯度工具意图类别：
+词根下沉为自带应用场景的复合词，避免继续用泛词扫红海。
 
-- calculator
-- converter
-- formatter
-- generator
-- checker
-- validator
-- extractor
+当前核心词根包括：
+
+- pregnancy calculator
+- age calculator
+- ratio calculator
+- sleep calculator
+- cost calculator
+- size chart converter
+
+已删除泛类词根：
+
 - humanizer
+- scanner
+- formatter
+- generic converter
 
 `get_seed_words()` 会跨类别均匀采样，避免单类词根吃完扫描额度。
 
@@ -113,7 +120,7 @@ src/core/trend_crawl.py
 职责：
 
 - 读取最近 7 天 Rising 查询。
-- 默认只跑 `US + GB`。
+- 默认只跑 `CA + AU + GB + US`。
 - 命中 429 时冷却并跳过当前地区剩余批次。
 
 ### 5.4 本地断点缓存
@@ -167,6 +174,14 @@ parser
 scanner
 analyzer
 ```
+
+硬词数规则：
+
+```text
+len(keyword.split()) >= 3
+```
+
+任何只有 1-2 个单词的候选词都会在规则层直接剔除。普通单兵不碰短词红海。
 
 硬过滤类型：
 
@@ -262,7 +277,7 @@ CHAOXUN_AUTOCOMPLETE_TIMEOUT_SECONDS=4
 CHAOXUN_AUTOCOMPLETE_RETRIES=2
 
 CHAOXUN_TREND_REGION=core
-CHAOXUN_TREND_GEOS="US,GB"
+CHAOXUN_TREND_GEOS="CA,AU,GB,US"
 CHAOXUN_TREND_TIMEFRAME="now 7-d"
 CHAOXUN_TREND_SLEEP_SECONDS=1.5
 CHAOXUN_TREND_429_COOLDOWN_SECONDS=60
@@ -343,7 +358,7 @@ uv run python src/main.py
 指定地区：
 
 ```bash
-uv run python src/main.py --geos US,GB
+uv run python src/main.py --geos CA,AU,GB,US
 ```
 
 每日脚本：

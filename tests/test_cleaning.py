@@ -30,7 +30,7 @@ class CleaningTests(unittest.TestCase):
 
     def test_source_queries_are_preserved_during_cleaning(self) -> None:
         opportunity = Opportunity(
-            keyword="image generator",
+            keyword="image prompt generator",
             heat_growth=100,
             main_countries=["FR"],
             source_query="ai studio",
@@ -48,14 +48,14 @@ class CleaningTests(unittest.TestCase):
             autocomplete_keywords=[],
             rising_trends=[
                 RisingTrend(
-                    keyword="image generator",
+                    keyword="image prompt generator",
                     source_query="ai studio",
                     rising_value=100,
                     heat="100",
                     countries=["FR"],
                 ),
                 RisingTrend(
-                    keyword="image generator",
+                    keyword="image prompt generator",
                     source_query="ai image generator",
                     rising_value=120,
                     heat="120",

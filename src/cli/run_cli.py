@@ -26,13 +26,14 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    trend_geos = [item.strip().upper() for item in args.geos.split(",") if item.strip()] or None
+    trend_geos = [item.strip().upper() for item in args.geos.split(",") if item.strip()]
     trend_region = args.region
-    if trend_geos is not None:
+    if trend_geos:
         trend_region = "custom"
+    else:
+        trend_geos = TREND_REGION_PRESETS[trend_region]
     print(f"当前趋势区域: {trend_region}")
-    if trend_geos is not None:
-        print(f"自定义 GEO: {', '.join(trend_geos)}")
+    print(f"本次 GEO: {', '.join(trend_geos)}")
     run_pipeline(trend_geos=trend_geos, trend_region=trend_region)
 
 
