@@ -4,8 +4,8 @@ import sys
 import types
 import unittest
 from pathlib import Path
+from typing import ClassVar
 from unittest.mock import patch
-
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -17,12 +17,11 @@ class FakeRising:
         self._rows = rows
 
     def iterrows(self):
-        for index, row in enumerate(self._rows):
-            yield index, row
+        yield from enumerate(self._rows)
 
 
 class FakeTrendReq:
-    calls: list[tuple[str, tuple[str, ...]]] = []
+    calls: ClassVar[list[tuple[str, tuple[str, ...]]]] = []
 
     def __init__(self, *args, **kwargs):
         self.last_batch: tuple[str, ...] = ()

@@ -15,27 +15,17 @@ class Opportunity:
     keyword: str
     heat_growth: int | str
     main_countries: list[str]
-    is_new_word: str
     source_query: str = ""
     source_queries: list[str] = field(default_factory=list)
     opportunity_score: int = 0
     search_intent: str = ""
-    demand_explanation: str = ""
     risk: str = ""
-    landing_suggestion: str = ""
-    validation_action: str = ""
-    monetization: str = ""
+    suggested_slug: str = ""
+    seo_title: str = ""
+    seo_h1: str = ""
+    core_logic: str = ""
     domain_check_url: str = ""
     trends_url: str = ""
-    community_signal_score: int = 0
-    community_evidence: list[dict] | None = None
-    sitemap_signal_score: int = 0
-    sitemap_evidence: list[dict] | None = None
-    first_seen_at: str = ""
-    last_seen_at: str = ""
-    seen_count: int = 0
-    status: str = "待验证"
-    notes: str = ""
     hotspot_flags: list[str] | None = None
     hotspot_risk_score: int = 0
     cleanup_flags: list[str] | None = None
@@ -80,6 +70,10 @@ def infer_search_intent(keyword: str) -> str:
             "generator",
             "converter",
             "calculator",
+            "tracker",
+            "tool",
+            "chart",
+            "formula",
             "downloader",
             "solver",
             "formatter",
@@ -144,6 +138,10 @@ DOMAIN_SUFFIXES = {"com", "net", "io", "co", "ai", "app", "dev", "site", "tech"}
 TOOL_INTENT_TOKENS = {
     "calculator",
     "converter",
+    "tracker",
+    "tool",
+    "chart",
+    "formula",
     "formatter",
     "generator",
     "checker",
@@ -160,10 +158,8 @@ TOOL_INTENT_TOKENS = {
     "planner",
     "compressor",
     "downloader",
-    "converter",
     "lookup",
-    "compare",
-    "compare",
+    "comparison",
     "ratio",
     "budget",
     "tax",
@@ -237,9 +233,7 @@ def is_low_value_keyword(keyword: str) -> bool:
         return True
     if any(token in lowered for token in ["free", "no login", "without login", "crack", "torrent"]):
         return True
-    if not contains_tool_intent(lowered):
-        return True
-    return False
+    return not contains_tool_intent(lowered)
 
 
 def build_domain_check_url(keyword: str) -> str:
@@ -303,11 +297,8 @@ def build_opportunities(
                     existing.main_countries.append(country)
             if rising_sort_value(trend.rising_value) > rising_sort_value(existing.heat_growth):
                 existing.heat_growth = trend.rising_value
-            if is_from_new_signal and existing.is_new_word != "3个月内飙升新词机会":
-                existing.is_new_word = "3个月内飙升新词机会"
             continue
 
-        new_word_label = "3个月内飙升新词机会" if is_from_new_signal else "7天Rising候选新词"
         search_intent = infer_search_intent(trend.keyword)
         opportunity_score = calculate_opportunity_score(trend, is_from_new_signal, search_intent)
 
@@ -315,7 +306,6 @@ def build_opportunities(
             keyword=trend.keyword,
             heat_growth=trend.rising_value,
             main_countries=trend.countries,
-            is_new_word=new_word_label,
             source_query=trend.source_query,
             source_queries=[trend.source_query] if trend.source_query else [],
             opportunity_score=opportunity_score,
@@ -361,7 +351,6 @@ def build_autocomplete_opportunities(autocomplete_keywords: list[str]) -> list[O
             keyword=normalized,
             heat_growth=0,
             main_countries=[],
-            is_new_word="Google 联想候选词",
             source_query=normalized,
             opportunity_score=opportunity_score,
             search_intent=search_intent,

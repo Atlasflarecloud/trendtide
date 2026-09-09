@@ -1,14 +1,13 @@
 [project]
 name = "trendtide"
 version = "0.1.0"
-description = "TrendTide / 观潮需求雷达 V3：Google 新词机会自动化挖掘工具"
+description = "TrendTide V4: minimalist long-tail tool keyword hunter"
 readme = "README.md"
 authors = [
     { name = "Jannik", email = "1337741710@qq.com" }
 ]
 requires-python = ">=3.11"
 dependencies = [
-    "openpyxl>=3.1.5",
     "openai>=1.99.0",
     "pytrends>=4.9.2",
     "python-dotenv>=1.0.1",

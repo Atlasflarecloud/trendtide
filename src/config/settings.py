@@ -6,6 +6,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+def parse_bool(value: str) -> bool:
+    return value.lower() in {"1", "true", "yes", "on"}
+
+
 def parse_csv_env(name: str, default: Iterable[str]) -> list[str]:
     raw_value = os.getenv(name)
     if not raw_value:
@@ -13,69 +17,10 @@ def parse_csv_env(name: str, default: Iterable[str]) -> list[str]:
     return [item.strip() for item in raw_value.split(",") if item.strip()]
 
 
-def get_env(name: str, legacy_name: str, default: str) -> str:
-    return os.getenv(name) or os.getenv(legacy_name) or default
-
-
-def parse_bool(value: str) -> bool:
-    return value.lower() in {"1", "true", "yes", "on"}
-
-
-def parse_csv_env_with_legacy(name: str, legacy_name: str, default: Iterable[str]) -> list[str]:
-    raw_value = os.getenv(name) or os.getenv(legacy_name)
-    if not raw_value:
-        return list(default)
-    return [item.strip() for item in raw_value.split(",") if item.strip()]
-
-
-DEFAULT_TREND_GEOS = [
-    "GB",
-    "DE",
-    "FR",
-    "NL",
-    "SE",
-    "NO",
-    "DK",
-    "FI",
-    "PL",
-    "IE",
-    "AT",
-    "CH",
-    "IT",
-    "ES",
-    "PT",
-    "RU",
-    "US",
-    "CA",
-    "AU",
-]
-
 TREND_REGION_PRESETS = {
-    "core": ["GB", "US"],
-    "europe": ["GB", "DE", "FR", "NL", "SE", "NO", "DK", "FI", "PL", "IE", "AT", "CH", "IT", "ES", "PT", "RU"],
-    "north_america": ["US", "CA"],
-    "americas": ["US", "CA", "MX", "BR", "AR", "CL", "CO", "PE"],
-    "global": [
-        "GB",
-        "DE",
-        "FR",
-        "NL",
-        "SE",
-        "NO",
-        "DK",
-        "FI",
-        "PL",
-        "IE",
-        "AT",
-        "CH",
-        "IT",
-        "ES",
-        "PT",
-        "RU",
-        "US",
-        "CA",
-        "AU",
-    ],
+    "core": ["US", "GB"],
+    "us": ["US"],
+    "gb": ["GB"],
 }
 
 TREND_REGION_DEFAULT = os.getenv("CHAOXUN_TREND_REGION", "core").lower().strip()
@@ -87,22 +32,17 @@ AI_MODEL = os.getenv("AI_MODEL", "deepseek-chat")
 AI_ENABLED = parse_bool(os.getenv("CHAOXUN_AI_ENABLED", "true"))
 AI_TIMEOUT_SECONDS = float(os.getenv("CHAOXUN_AI_TIMEOUT_SECONDS", "20"))
 AI_MAX_RETRIES = int(os.getenv("CHAOXUN_AI_MAX_RETRIES", "1"))
-AI_BATCH_SIZE = int(os.getenv("CHAOXUN_AI_BATCH_SIZE", "8"))
-AI_ANALYSIS_TOP_N = int(os.getenv("CHAOXUN_AI_ANALYSIS_TOP_N", "60"))
+AI_ANALYSIS_TOP_N = int(os.getenv("CHAOXUN_AI_ANALYSIS_TOP_N", "10"))
 AI_PROGRESS_ENABLED = parse_bool(os.getenv("CHAOXUN_AI_PROGRESS_ENABLED", "true"))
 
 SEED_SCAN_LIMIT = int(os.getenv("CHAOXUN_SEED_LIMIT", "8"))
 AUTOCOMPLETE_LIMIT_PER_SEED = int(os.getenv("CHAOXUN_AUTOCOMPLETE_LIMIT", "10"))
 AUTOCOMPLETE_TIMEOUT_SECONDS = float(os.getenv("CHAOXUN_AUTOCOMPLETE_TIMEOUT_SECONDS", "4"))
 AUTOCOMPLETE_RETRIES = int(os.getenv("CHAOXUN_AUTOCOMPLETE_RETRIES", "2"))
-TREND_GEO = os.getenv("CHAOXUN_TREND_GEO", "GB")
-if TREND_REGION_DEFAULT == "core":
-    TREND_GEOS = TREND_REGION_PRESETS["core"]
-else:
-    TREND_GEOS = parse_csv_env(
-        "CHAOXUN_TREND_GEOS",
-        TREND_REGION_PRESETS.get(TREND_REGION_DEFAULT, DEFAULT_TREND_GEOS),
-    )
+TREND_GEOS = parse_csv_env(
+    "CHAOXUN_TREND_GEOS",
+    TREND_REGION_PRESETS.get(TREND_REGION_DEFAULT, TREND_REGION_PRESETS["core"]),
+)
 TREND_TIMEFRAME = os.getenv("CHAOXUN_TREND_TIMEFRAME", "now 7-d")
 TREND_SLEEP_SECONDS = float(os.getenv("CHAOXUN_TREND_SLEEP_SECONDS", "1.5"))
 TREND_429_COOLDOWN_SECONDS = float(os.getenv("CHAOXUN_TREND_429_COOLDOWN_SECONDS", "60"))
@@ -111,11 +51,8 @@ TREND_REQUEST_BACKOFF_FACTOR = float(os.getenv("CHAOXUN_TREND_REQUEST_BACKOFF_FA
 MIN_RISING_VALUE = int(os.getenv("CHAOXUN_MIN_RISING_VALUE", "1"))
 TRENDS_ENABLED = parse_bool(os.getenv("CHAOXUN_TRENDS_ENABLED", "true"))
 
-HISTORY_DB_PATH = os.getenv("CHAOXUN_HISTORY_DB_PATH", "data/trendtide.sqlite3")
-ENABLE_HISTORY = parse_bool(os.getenv("CHAOXUN_HISTORY_ENABLED", "true"))
-ENABLE_DASHBOARD = parse_bool(os.getenv("CHAOXUN_DASHBOARD_ENABLED", "true"))
-NOTIFY_WEBHOOK_URL = os.getenv("CHAOXUN_NOTIFY_WEBHOOK_URL", "")
-NOTIFY_MIN_PRIORITY = os.getenv("CHAOXUN_NOTIFY_MIN_PRIORITY", "高")
+CACHE_PATH = os.getenv("CHAOXUN_CACHE_PATH", "data/trendtide_v4_cache.json")
+REPORT_TOP_N = int(os.getenv("CHAOXUN_REPORT_TOP_N", "5"))
 BLACKLIST_KEYWORDS = parse_csv_env(
     "CHAOXUN_BLACKLIST_KEYWORDS",
     [
@@ -124,6 +61,7 @@ BLACKLIST_KEYWORDS = parse_csv_env(
         "music video",
         "movie",
         "film",
+        "cinema",
         "tv series",
         "episode",
         "ep ",
@@ -150,6 +88,10 @@ BLACKLIST_KEYWORDS = parse_csv_env(
         "nsfw",
         "weather",
         "lottery",
+        "election",
+        "president",
+        "war",
+        "breaking news",
     ],
 )
 HOTSPOT_KEYWORDS = parse_csv_env(
@@ -175,34 +117,6 @@ HOTSPOT_KEYWORDS = parse_csv_env(
         "controversy",
         "leak",
     ],
-)
-
-EXTERNAL_VALIDATION_ENABLED = parse_bool(
-    get_env("CHAOXUN_EXTERNAL_VALIDATION_ENABLED", "CHAOXUN_V2_ENABLED", "true")
-)
-EXTERNAL_VALIDATION_MAX_KEYWORDS = int(
-    get_env("CHAOXUN_EXTERNAL_VALIDATION_MAX_KEYWORDS", "CHAOXUN_V2_MAX_KEYWORDS", "12")
-)
-EXTERNAL_VALIDATION_REQUEST_TIMEOUT_SECONDS = float(
-    get_env(
-        "CHAOXUN_EXTERNAL_VALIDATION_REQUEST_TIMEOUT_SECONDS",
-        "CHAOXUN_V2_REQUEST_TIMEOUT_SECONDS",
-        "8",
-    )
-)
-EXTERNAL_VALIDATION_COMMUNITY_LIMIT = int(
-    get_env("CHAOXUN_EXTERNAL_VALIDATION_COMMUNITY_LIMIT", "CHAOXUN_V2_COMMUNITY_LIMIT", "5")
-)
-EXTERNAL_VALIDATION_SITEMAP_LIMIT = int(
-    get_env("CHAOXUN_EXTERNAL_VALIDATION_SITEMAP_LIMIT", "CHAOXUN_V2_SITEMAP_LIMIT", "5")
-)
-
-POST_ANALYSIS_ENABLED = parse_bool(os.getenv("CHAOXUN_POST_ANALYSIS_ENABLED", "true"))
-POST_ANALYSIS_TOP_N = int(os.getenv("CHAOXUN_POST_ANALYSIS_TOP_N", "60"))
-POST_ANALYSIS_METRICS_PATH = os.getenv("CHAOXUN_POST_ANALYSIS_METRICS_PATH", "")
-
-EXTERNAL_VALIDATION_SITEMAP_URLS = parse_csv_env_with_legacy(
-    "CHAOXUN_EXTERNAL_VALIDATION_SITEMAP_URLS", "CHAOXUN_V2_SITEMAP_URLS", []
 )
 
 

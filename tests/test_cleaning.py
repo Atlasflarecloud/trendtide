@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import sys
-from pathlib import Path
 import unittest
-
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -15,27 +14,25 @@ from core.trend_crawl import RisingTrend
 class CleaningTests(unittest.TestCase):
     def test_cleaning_marks_noise_and_reduces_score(self) -> None:
         opportunity = Opportunity(
-            keyword="wordle 1894 answer",
+            keyword="json converter near me",
             heat_growth=100,
             main_countries=["GB"],
-            is_new_word="7天Rising候选新词",
-            source_query="wordle",
+            source_query="json converter",
             opportunity_score=60,
         )
 
         cleaned = apply_data_cleaning([opportunity])
 
-        self.assertEqual(cleaned[0].keyword, "wordle 1894 answer")
-        self.assertIn("answer_key", cleaned[0].cleanup_flags or [])
+        self.assertEqual(cleaned[0].keyword, "json converter near me")
+        self.assertIn("local_intent", cleaned[0].cleanup_flags or [])
         self.assertGreater(cleaned[0].cleanup_risk_score, 0)
         self.assertLess(cleaned[0].opportunity_score, 60)
 
     def test_source_queries_are_preserved_during_cleaning(self) -> None:
         opportunity = Opportunity(
-            keyword="midjourney",
+            keyword="image generator",
             heat_growth=100,
             main_countries=["FR"],
-            is_new_word="7天Rising候选新词",
             source_query="ai studio",
             source_queries=["ai studio", "ai image generator"],
             opportunity_score=80,
@@ -51,14 +48,14 @@ class CleaningTests(unittest.TestCase):
             autocomplete_keywords=[],
             rising_trends=[
                 RisingTrend(
-                    keyword="midjourney",
+                    keyword="image generator",
                     source_query="ai studio",
                     rising_value=100,
                     heat="100",
                     countries=["FR"],
                 ),
                 RisingTrend(
-                    keyword="midjourney",
+                    keyword="image generator",
                     source_query="ai image generator",
                     rising_value=120,
                     heat="120",
