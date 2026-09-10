@@ -29,15 +29,6 @@ TREND_REGION_PRESETS = {
 TREND_REGION_DEFAULT = os.getenv("CHAOXUN_TREND_REGION", "core").lower().strip()
 
 
-AI_API_KEY = os.getenv("AI_API_KEY")
-AI_BASE_URL = os.getenv("AI_BASE_URL", "https://api.deepseek.com")
-AI_MODEL = os.getenv("AI_MODEL", "deepseek-chat")
-AI_ENABLED = parse_bool(os.getenv("CHAOXUN_AI_ENABLED", "true"))
-AI_TIMEOUT_SECONDS = float(os.getenv("CHAOXUN_AI_TIMEOUT_SECONDS", "20"))
-AI_MAX_RETRIES = int(os.getenv("CHAOXUN_AI_MAX_RETRIES", "1"))
-AI_ANALYSIS_TOP_N = int(os.getenv("CHAOXUN_AI_ANALYSIS_TOP_N", "10"))
-AI_PROGRESS_ENABLED = parse_bool(os.getenv("CHAOXUN_AI_PROGRESS_ENABLED", "true"))
-
 SEED_SCAN_LIMIT = int(os.getenv("CHAOXUN_SEED_LIMIT", "8"))
 AUTOCOMPLETE_LIMIT_PER_SEED = int(os.getenv("CHAOXUN_AUTOCOMPLETE_LIMIT", "10"))
 AUTOCOMPLETE_TIMEOUT_SECONDS = float(os.getenv("CHAOXUN_AUTOCOMPLETE_TIMEOUT_SECONDS", "4"))
@@ -121,22 +112,3 @@ HOTSPOT_KEYWORDS = parse_csv_env(
         "leak",
     ],
 )
-
-
-def build_ai_client():
-    from openai import OpenAI
-
-    if not AI_ENABLED:
-        print("AI 分析已关闭，将使用本地保底分析。")
-        return None
-
-    if not AI_API_KEY:
-        print("未在 .env 文件中检测到 AI_API_KEY，将使用本地保底分析。")
-        return None
-
-    return OpenAI(
-        api_key=AI_API_KEY,
-        base_url=AI_BASE_URL,
-        timeout=AI_TIMEOUT_SECONDS,
-        max_retries=AI_MAX_RETRIES,
-    )

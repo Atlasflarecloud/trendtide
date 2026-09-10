@@ -7,14 +7,12 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from trendtide.config.settings import (
-    AI_ANALYSIS_TOP_N,
     AUTOCOMPLETE_LIMIT_PER_SEED,
     CACHE_PATH,
     REPORT_TOP_N,
     SEED_SCAN_LIMIT,
     TREND_GEOS,
     TREND_TIMEFRAME,
-    build_ai_client,
 )
 from trendtide.core.auto_complete import collect_autocomplete_keywords
 from trendtide.core.cleaning import apply_data_cleaning
@@ -29,7 +27,6 @@ from trendtide.core.seo_metrics import KeywordSeoMetrics
 from trendtide.core.seo_metrics_csv import load_seo_metrics_csv, normalize_keyword
 from trendtide.core.trend_crawl import RisingTrend, collect_rising_trends
 from trendtide.output.export_list import export_opportunities
-from trendtide.services.ai_analysis import analyze_opportunities
 
 
 @dataclass(slots=True)
@@ -189,6 +186,40 @@ def collect_opportunities(*, trend_geos: list[str] | None = None, trend_region: 
     return opportunities
 
 
+SEO_CANDIDATE_LIMIT = 10
+MAX_CANDIDATES_PER_SOURCE = 2
+
+
+def select_candidate_pool(
+    opportunities: list[Opportunity],
+    *,
+    limit: int = SEO_CANDIDATE_LIMIT,
+) -> list[Opportunity]:
+    """Keep the strongest candidates without letting one seed dominate."""
+    selected: list[Opportunity] = []
+    deferred: list[Opportunity] = []
+    source_counts: dict[str, int] = {}
+
+    for opportunity in opportunities:
+        source = opportunity.source_query or (
+            opportunity.source_queries[0] if opportunity.source_queries else opportunity.keyword
+        )
+        group = normalize_keyword(source)
+        if source_counts.get(group, 0) >= MAX_CANDIDATES_PER_SOURCE:
+            deferred.append(opportunity)
+            continue
+        selected.append(opportunity)
+        source_counts[group] = source_counts.get(group, 0) + 1
+        if len(selected) == limit:
+            return selected
+
+    for opportunity in deferred:
+        selected.append(opportunity)
+        if len(selected) == limit:
+            break
+    return selected
+
+
 def apply_seo_metrics(
     opportunities: list[Opportunity],
     metrics_by_keyword: dict[str, KeywordSeoMetrics] | None = None,
@@ -228,13 +259,12 @@ def run_pipeline(
 ) -> PipelineResult:
     active_geos = trend_geos or TREND_GEOS
     opportunities = collect_opportunities(trend_geos=active_geos, trend_region=trend_region)
-    candidate_pool: list[Opportunity] = opportunities[:AI_ANALYSIS_TOP_N]
+    candidate_pool = select_candidate_pool(opportunities)
     metrics_by_keyword = load_seo_metrics_csv(seo_metrics_path) if seo_metrics_path else None
     ranked_targets, matched_metrics = apply_seo_metrics(candidate_pool, metrics_by_keyword)
     if seo_metrics_path:
         print(f"SEO 指标匹配: {matched_metrics}/{len(candidate_pool)} | 来源: {seo_metrics_path}")
-    analyzed = analyze_opportunities(build_ai_client(), ranked_targets)
-    final_items = analyzed[:REPORT_TOP_N]
+    final_items = ranked_targets[:REPORT_TOP_N]
     exported_paths = export_opportunities(
         final_items,
         trend_geos=active_geos,

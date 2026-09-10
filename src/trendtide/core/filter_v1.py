@@ -23,10 +23,6 @@ class Opportunity:
     opportunity_score: int = 0
     search_intent: str = ""
     risk: str = ""
-    suggested_slug: str = ""
-    seo_title: str = ""
-    seo_h1: str = ""
-    core_logic: str = ""
     domain_check_url: str = ""
     trends_url: str = ""
     hotspot_flags: list[str] | None = None
@@ -133,6 +129,10 @@ BRAND_BLOCKLIST = {
     "mistral",
     "hugging face",
     "huggingface",
+    "fedex",
+    "halifax",
+    "nhs",
+    "factorio",
 }
 
 DOMAIN_SUFFIXES = {"com", "net", "io", "co", "ai", "app", "dev", "site", "tech"}

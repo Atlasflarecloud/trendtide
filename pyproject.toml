@@ -8,7 +8,6 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
-    "openai>=1.99.0",
     "pytrends>=4.9.2",
     "python-dotenv>=1.0.1",
     "requests>=2.34.2",

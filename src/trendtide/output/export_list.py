@@ -34,6 +34,33 @@ def _metric_for(opportunity: Opportunity) -> KeywordSeoMetrics:
     return opportunity.seo_metrics or KeywordSeoMetrics(keyword=opportunity.keyword)
 
 
+def _trend_summary_table(opportunities: list[Opportunity]) -> list[str]:
+    lines = [
+        "| # | Keyword | Trend Score | Rising | GEO | 来源词 |",
+        "|---:|---|---:|---:|---|---|",
+    ]
+    for index, opportunity in enumerate(opportunities, start=1):
+        keyword_link = f"[{_escape_cell(opportunity.keyword)}]({opportunity.trends_url})"
+        source_queries = opportunity.source_queries or (
+            [opportunity.source_query] if opportunity.source_query else []
+        )
+        lines.append(
+            "| "
+            + " | ".join(
+                [
+                    str(index),
+                    keyword_link,
+                    str(opportunity.opportunity_score),
+                    _escape_cell(opportunity.heat_growth),
+                    _escape_cell(opportunity.main_countries),
+                    _escape_cell(source_queries or "N/A"),
+                ]
+            )
+            + " |"
+        )
+    return lines
+
+
 def _summary_table(opportunities: list[Opportunity]) -> list[str]:
     lines = [
         "| # | Keyword | SEO 决策 | Trend Score | GEO | KGR | EKGR | KDROI |",
@@ -82,37 +109,39 @@ def _seo_detail(metric: KeywordSeoMetrics) -> list[str]:
     ]
 
 
-def _opportunity_detail(index: int, opportunity: Opportunity) -> list[str]:
+def _opportunity_detail(
+    index: int,
+    opportunity: Opportunity,
+    *,
+    include_seo: bool,
+) -> list[str]:
     metric = _metric_for(opportunity)
     source_queries = opportunity.source_queries or (
         [opportunity.source_query] if opportunity.source_query else []
     )
-    risk = opportunity.risk or "未命中已配置的清洗/热点风险；仍需人工核验 SERP 与公式。"
+    risk = opportunity.risk or "未发现已配置风险；仍需人工核验 SERP 与公式。"
 
     lines = [
         f"## {index}. {opportunity.keyword}",
         "",
-        f"**SEO 决策：{metric.decision}** · Trend Score `{opportunity.opportunity_score}` · Rising `{opportunity.heat_growth}` · GEO `{', '.join(opportunity.main_countries) or 'N/A'}`",
-        "",
-        "### 趋势证据",
+        f"**Trend Score `{opportunity.opportunity_score}` · Rising `{opportunity.heat_growth}` · GEO `{', '.join(opportunity.main_countries) or 'N/A'}`**",
         "",
         f"- **来源词：** {', '.join(source_queries) or 'N/A'}",
-        f"- **区域：** {opportunity.trend_region or ','.join(opportunity.main_countries) or 'N/A'}",
         f"- **风险：** {risk}",
-        "",
-        "### SEO Mini Tool",
-        "",
-        *_seo_detail(metric),
-        "",
-        "### 建站交付",
-        "",
-        f"- **Slug：** `{opportunity.suggested_slug}`",
-        f"- **SEO Title：** {opportunity.seo_title}",
-        f"- **H1：** {opportunity.seo_h1}",
-        f"- **Core Logic / Formula：** {opportunity.core_logic}",
-        f"- **复核链接：** [domain]({opportunity.domain_check_url}) · [trends]({opportunity.trends_url})",
-        "",
     ]
+    if include_seo:
+        lines.extend(["", f"### SEO Mini Tool · {metric.decision}", "", *_seo_detail(metric)])
+    lines.extend(
+        [
+            "",
+            "### 人工复核",
+            "",
+            "- 检查搜索结果页、真实搜索意图和现有竞争者。",
+            "- 确认工具是否能用公开资料或简单规则可靠实现。",
+            f"- **复核链接：** [domain]({opportunity.domain_check_url}) · [trends]({opportunity.trends_url})",
+            "",
+        ]
+    )
     return lines
 
 
@@ -134,43 +163,57 @@ def export_opportunities(
         imported_metrics,
     )
 
-    metrics_status = (
-        "已导入人工 SEO 数据并按结论重排"
-        if imported_metrics is not None
-        else "尚未导入 SEO 数据；当前保持趋势排序"
-    )
+    has_imported_metrics = imported_metrics is not None
     lines = [
         "# TrendTide V4 关键词机会报告",
         "",
         f"- **Generated：** {created_at.strftime('%Y-%m-%d %H:%M:%S')}",
-        f"- **Scope：** Google Autocomplete → Google Trends ({'/'.join(trend_geos)}) → 规则筛选 → SEO Mini Tool → 建站交付",
-        f"- **SEO Metrics：** {metrics_status}",
-        f"- **Metrics CSV：** `{metrics_path.as_posix()}`",
-        "",
-        "> KGR = intitle / 月搜索量；EKGR = intitle × (1 + KD/100) / 月搜索量。低于 0.25 通常更清晰。",
-        "> KDROI = ((月搜索量 / 30 × 点击价值 × 365) / 预估外链成本 - 1) × 100%。大于 100% 优先，0–100% 复核，低于 0 谨慎。",
-        "> 默认点击价值为 $0.1；KD→RD 与外链成本均为粗估，不是 Ahrefs 官方 API 数据或收益保证。",
-        "",
-        "## Top 5 摘要",
-        "",
-        *_summary_table(opportunities),
+        f"- **Scope：** Google Autocomplete → Google Trends ({'/'.join(trend_geos)}) → 规则筛选 → 人工复核",
+        f"- **Metrics CSV：** `{metrics_path.as_posix()}`（最多 10 个候选）",
         "",
     ]
 
-    if imported_metrics is None:
+    if has_imported_metrics:
         lines.extend(
             [
-                "### 下一步",
+                "- **SEO Metrics：** 已导入人工数据并按 SEO 结论重排",
                 "",
-                "1. 在 Metrics CSV 中填写 `intitle_count`、`monthly_volume`、`kd`。",
-                "2. `backlink_cost_usd` 可留空使用 KD→RD 估算；`click_value_usd` 默认 0.1。",
+                "> KGR = intitle / 月搜索量；EKGR = intitle × (1 + KD/100) / 月搜索量。两者低于 0.25 通常更清晰。",
+                "> KDROI = ((月搜索量 / 30 × 点击价值 × 365) / 预估外链成本 - 1) × 100%。大于 100% 优先，低于 0 谨慎。",
+                "> 默认点击价值为 $0.1；KD→RD 和外链成本是粗估，不是收益保证。",
+                "",
+                "## Top 5 SEO 决策摘要",
+                "",
+                *_summary_table(opportunities),
+                "",
+            ]
+        )
+    else:
+        lines.extend(
+            [
+                "> 当前是趋势发现报告，不展示空的 SEO 指标。需要竞争与回报判断时，只填写随附 CSV 后再导入。",
+                "",
+                "## Top 5 趋势候选",
+                "",
+                *_trend_summary_table(opportunities),
+                "",
+                "### 可选：补充 SEO 决策",
+                "",
+                "1. CSV 只包含最多 10 个去重候选；填写 `intitle_count`、`monthly_volume`、`kd`。",
+                "2. `backlink_cost_usd` 可留空使用 KD→RD 粗估；`click_value_usd` 默认 0.1。",
                 f'3. 重新运行：`uv run trendtide --seo-metrics "{metrics_path.as_posix()}"`。',
                 "",
             ]
         )
 
     for index, opportunity in enumerate(opportunities, start=1):
-        lines.extend(_opportunity_detail(index, opportunity))
+        lines.extend(
+            _opportunity_detail(
+                index,
+                opportunity,
+                include_seo=has_imported_metrics,
+            )
+        )
 
     report_path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
     return [report_path, metrics_path]
