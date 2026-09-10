@@ -6,8 +6,8 @@ import re
 from dataclasses import asdict, dataclass, field
 from urllib.parse import quote_plus
 
-from config.settings import MIN_RISING_VALUE
-from core.trend_crawl import RisingTrend
+from trendtide.config.settings import MIN_RISING_VALUE
+from trendtide.core.trend_crawl import RisingTrend
 
 MIN_KEYWORD_WORDS = 3
 

@@ -51,7 +51,7 @@ V4 已删除或从主流程移除以下模块：
 ```text
 Seed Words
   -> Google Autocomplete
-  -> Google Trends Rising (CA/AU/GB/US)
+  -> Google Trends Rising (CA/AU/NZ/GB/US)
   -> 本地缓存 checkpoint
   -> 工具意图粗筛
   -> 黑名单硬过滤
@@ -62,7 +62,7 @@ Seed Words
 对应文件：
 
 ```text
-src/orchestration/pipeline.py
+src/trendtide/orchestration/pipeline.py
 ```
 
 ## 5. 核心模块
@@ -72,7 +72,7 @@ src/orchestration/pipeline.py
 文件：
 
 ```text
-src/core/seed_words.py
+src/trendtide/core/seed_words.py
 ```
 
 词根下沉为自带应用场景的复合词，避免继续用泛词扫红海。
@@ -100,7 +100,7 @@ src/core/seed_words.py
 文件：
 
 ```text
-src/core/auto_complete.py
+src/trendtide/core/auto_complete.py
 ```
 
 职责：
@@ -114,13 +114,13 @@ src/core/auto_complete.py
 文件：
 
 ```text
-src/core/trend_crawl.py
+src/trendtide/core/trend_crawl.py
 ```
 
 职责：
 
 - 读取最近 7 天 Rising 查询。
-- 默认只跑 `CA + AU + GB + US`。
+- 默认跑 `CA + AU + NZ + GB + US`。
 - 命中 429 时冷却并跳过当前地区剩余批次。
 
 ### 5.4 本地断点缓存
@@ -128,7 +128,7 @@ src/core/trend_crawl.py
 文件：
 
 ```text
-src/orchestration/pipeline.py
+src/trendtide/orchestration/pipeline.py
 ```
 
 默认缓存：
@@ -137,22 +137,23 @@ src/orchestration/pipeline.py
 data/trendtide_v4_cache.json
 ```
 
-缓存粒度是 seed。每个 seed 完成后写入：
+缓存粒度是 seed + GEO 集合 + Trends timeframe。每个 seed 完成后写入：
 
 - autocomplete keywords
 - rising trends
+- 实际 GEO 与 timeframe
 - complete 标记
 
-重新运行时，已完成 seed 会直接跳过，避免网络中断或 429 后整批重跑。
+只有 GEO 与 timeframe 一致的完整缓存才会跳过；新增地区或切换时间范围会自动重新采集，避免复用不匹配的数据。
 
 ### 5.5 规则粗筛
 
 文件：
 
 ```text
-src/core/filter_v1.py
-src/core/cleaning.py
-src/core/rules.py
+src/trendtide/core/filter_v1.py
+src/trendtide/core/cleaning.py
+src/trendtide/core/rules.py
 ```
 
 保留工具意图词，例如：
@@ -199,7 +200,7 @@ len(keyword.split()) >= 3
 文件：
 
 ```text
-src/services/ai_analysis.py
+src/trendtide/services/ai_analysis.py
 ```
 
 AI 只接收粗筛后的 Top 10。Prompt 的职责不是写市场报告，而是生成建站交付件。
@@ -229,7 +230,7 @@ AI 硬约束：
 文件：
 
 ```text
-src/output/export_list.py
+src/trendtide/output/export_list.py
 ```
 
 每次运行只生成一个 Markdown：
@@ -256,7 +257,7 @@ reports/<YYYY-MM-DD>/<HH-MM-SS>/<HH-MM-SS>_trendtide_v4_top_tools.md
 核心配置位于：
 
 ```text
-src/config/settings.py
+src/trendtide/config/settings.py
 ```
 
 推荐 `.env`：
@@ -277,7 +278,7 @@ CHAOXUN_AUTOCOMPLETE_TIMEOUT_SECONDS=4
 CHAOXUN_AUTOCOMPLETE_RETRIES=2
 
 CHAOXUN_TREND_REGION=core
-CHAOXUN_TREND_GEOS="CA,AU,GB,US"
+CHAOXUN_TREND_GEOS="CA,AU,NZ,GB,US"
 CHAOXUN_TREND_TIMEFRAME="now 7-d"
 CHAOXUN_TREND_SLEEP_SECONDS=1.5
 CHAOXUN_TREND_429_COOLDOWN_SECONDS=60
@@ -318,26 +319,28 @@ trendtide/
   scripts/
     run_daily.ps1
   src/
-    main.py
-    cli/
-      run_cli.py
-    config/
-      settings.py
-    core/
-      auto_complete.py
-      cleaning.py
-      filter_v1.py
-      rules.py
-      seed_words.py
-      seo_metrics.py
-      trend_crawl.py
-    orchestration/
-      pipeline.py
-    output/
-      artifacts.py
-      export_list.py
-    services/
-      ai_analysis.py
+    main.py  # 兼容入口
+    trendtide/
+      cli/
+        run_cli.py
+      config/
+        settings.py
+      core/
+        auto_complete.py
+        cleaning.py
+        filter_v1.py
+        keyword_matching.py
+        rules.py
+        seed_words.py
+        seo_metrics.py
+        trend_crawl.py
+      orchestration/
+        pipeline.py
+      output/
+        artifacts.py
+        export_list.py
+      services/
+        ai_analysis.py
   tests/
 ```
 
@@ -346,19 +349,19 @@ trendtide/
 安装依赖：
 
 ```bash
-uv sync --no-install-project
+uv sync
 ```
 
 运行：
 
 ```bash
-uv run python src/main.py
+uv run trendtide
 ```
 
 指定地区：
 
 ```bash
-uv run python src/main.py --geos CA,AU,GB,US
+uv run trendtide --geos CA,AU,NZ,GB,US
 ```
 
 每日脚本：
@@ -371,7 +374,7 @@ uv run python src/main.py --geos CA,AU,GB,US
 
 - Google Autocomplete 和 Google Trends 可能受网络、地区和限流影响。
 - Google Trends Rising 不等于真实搜索量，只能做机会发现信号。
-- 本地 JSON 缓存按 seed 标记完成，不做长期趋势数据库。
+- 本地 JSON 缓存按 seed、GEO 与 timeframe 标记完成，不做长期趋势数据库或自动 TTL 刷新。
 - AI 输出是建站草案，不是事实来源；公式类工具仍需人工复核。
 - V4 不做团队协作、Webhook、看板、外部社区验证和多格式报表。
 

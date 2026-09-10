@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import re
 
-from config.settings import BLACKLIST_KEYWORDS, HOTSPOT_KEYWORDS
-from core.filter_v1 import Opportunity, is_low_value_keyword, priority_from_score
+from trendtide.config.settings import BLACKLIST_KEYWORDS, HOTSPOT_KEYWORDS
+from trendtide.core.filter_v1 import Opportunity, is_low_value_keyword, priority_from_score
+from trendtide.core.keyword_matching import compile_keyword_patterns, matches_any_keyword
 
 DROP_PATTERNS = {
     "answer_key": [
@@ -48,8 +49,8 @@ PENALTY_PATTERNS = {
 }
 
 SINGLE_TOKEN_BRANDLIKE_MIN_LENGTH = 6
-COMPILED_BLACKLIST = [re.compile(re.escape(item), re.IGNORECASE) for item in BLACKLIST_KEYWORDS if item]
-COMPILED_HOTSPOTS = [re.compile(re.escape(item), re.IGNORECASE) for item in HOTSPOT_KEYWORDS if item]
+COMPILED_BLACKLIST = compile_keyword_patterns(BLACKLIST_KEYWORDS)
+COMPILED_HOTSPOTS = compile_keyword_patterns(HOTSPOT_KEYWORDS)
 
 
 def normalize_text(value: str) -> str:
@@ -67,9 +68,9 @@ def match_patterns(keyword: str, patterns: dict[str, list[str]]) -> list[str]:
 def detect_cleanup_flags(keyword: str) -> list[str]:
     flags = match_patterns(keyword, DROP_PATTERNS)
     flags.extend(match_patterns(keyword, PENALTY_PATTERNS))
-    if any(pattern.search(keyword) for pattern in COMPILED_BLACKLIST):
+    if matches_any_keyword(keyword, COMPILED_BLACKLIST):
         flags.append("hard_blacklist")
-    if any(pattern.search(keyword) for pattern in COMPILED_HOTSPOTS):
+    if matches_any_keyword(keyword, COMPILED_HOTSPOTS):
         flags.append("hotspot")
     if len(keyword.split()) == 1 and len(keyword) >= SINGLE_TOKEN_BRANDLIKE_MIN_LENGTH:
         flags.append("single_token_brandlike")
@@ -92,16 +93,21 @@ def clean_opportunity(opportunity: Opportunity) -> Opportunity | None:
     keyword = normalize_text(opportunity.keyword)
     if not keyword:
         return None
-    if any(pattern.search(keyword) for pattern in COMPILED_BLACKLIST):
+    if matches_any_keyword(keyword, COMPILED_BLACKLIST):
         return None
     if is_low_value_keyword(keyword):
         return None
 
     opportunity.keyword = keyword
-    opportunity.source_query = normalize_text(opportunity.source_query) if opportunity.source_query else ""
+    opportunity.source_query = (
+        normalize_text(opportunity.source_query) if opportunity.source_query else ""
+    )
     opportunity.source_queries = [
         normalize_text(item)
-        for item in (opportunity.source_queries or ([] if not opportunity.source_query else [opportunity.source_query]))
+        for item in (
+            opportunity.source_queries
+            or ([] if not opportunity.source_query else [opportunity.source_query])
+        )
         if item
     ]
     opportunity.source_queries = list(dict.fromkeys(opportunity.source_queries))

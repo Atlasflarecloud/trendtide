@@ -7,14 +7,14 @@ TrendTide V4 不再是“机会工作台”，而是一把给独立开发者晚�
 
 它只做一件事：
 
-> 从高纯度复合工具词根出发，抓 Google Autocomplete 和 Google Trends CA/AU/GB/US Rising，筛掉短词和非工具型噪音，把 Top 5 关键词整理成可直接开 Next.js 工具站的交付包。
+> 从高纯度复合工具词根出发，抓 Google Autocomplete 和 Google Trends CA/AU/NZ/GB/US Rising，筛掉短词和非工具型噪音，把 Top 5 关键词整理成可直接开 Next.js 工具站的交付包。
 
 ## 当前能力
 
 - 单入口手动运行，适合每天晚上跑一次。
-- 核心链路只保留 `Seed Words -> Google Autocomplete -> Google Trends (CA/AU/GB/US)`。
-- `core` 默认跑加拿大、澳大利亚、英国、美国这四个高频英语市场。
-- 按词根写入本地 JSON 缓存，网络中断、429 或重跑时可跳过已完成词根。
+- 核心链路只保留 `Seed Words -> Google Autocomplete -> Google Trends (CA/AU/NZ/GB/US)`。
+- `core` 默认跑加拿大、澳大利亚、新西兰、英国、美国这五个英语市场。
+- 按词根、GEO 与 timeframe 写入本地 JSON 缓存；配置不匹配时自动重采，重跑时可跳过已完成词根。
 - 词根下沉到自带场景的复合词，例如 pregnancy calculator、sleep calculator、cost calculator、size chart converter。
 - 规则前置粗筛，只保留三词及以上的 calculator / generator / converter / tracker / tool / chart / formula 等工具意图词。
 - 黑名单硬过滤娱乐八卦、影视、新闻、大选、兑换码、答案、盗版等短命热点。
@@ -26,7 +26,7 @@ TrendTide V4 不再是“机会工作台”，而是一把给独立开发者晚�
 ## 安装
 
 ```bash
-uv sync --no-install-project
+uv sync
 ```
 
 核心依赖：
@@ -58,7 +58,7 @@ CHAOXUN_AUTOCOMPLETE_TIMEOUT_SECONDS=4
 CHAOXUN_AUTOCOMPLETE_RETRIES=2
 
 CHAOXUN_TREND_REGION=core
-CHAOXUN_TREND_GEOS="CA,AU,GB,US"
+CHAOXUN_TREND_GEOS="CA,AU,NZ,GB,US"
 CHAOXUN_TREND_TIMEFRAME="now 7-d"
 CHAOXUN_TREND_SLEEP_SECONDS=1.5
 CHAOXUN_TREND_429_COOLDOWN_SECONDS=60
@@ -78,14 +78,15 @@ CHAOXUN_HOTSPOT_KEYWORDS="breaking news,viral,celebrity,actor,actress,movie,seri
 ## 运行
 
 ```bash
-uv run python src/main.py
+uv run trendtide
 ```
 
 也可以指定地区：
 
 ```bash
-uv run python src/main.py --region core
-uv run python src/main.py --geos CA,AU,GB,US
+uv run trendtide --region core
+uv run trendtide --region nz
+uv run trendtide --geos CA,AU,NZ,GB,US
 ```
 
 输出文件：
@@ -117,43 +118,45 @@ data/trendtide_v4_cache.json
 
 ```text
 src/
-  main.py
-  cli/
-    run_cli.py
-  config/
-    settings.py
-  core/
-    auto_complete.py
-    cleaning.py
-    filter_v1.py
-    rules.py
-    seed_words.py
-    seo_metrics.py
-    trend_crawl.py
-  orchestration/
-    pipeline.py
-  output/
-    artifacts.py
-    export_list.py
-  services/
-    ai_analysis.py
+  main.py  # 兼容入口
+  trendtide/
+    cli/
+      run_cli.py
+    config/
+      settings.py
+    core/
+      auto_complete.py
+      cleaning.py
+      filter_v1.py
+      keyword_matching.py
+      rules.py
+      seed_words.py
+      seo_metrics.py
+      trend_crawl.py
+    orchestration/
+      pipeline.py
+    output/
+      artifacts.py
+      export_list.py
+    services/
+      ai_analysis.py
 ```
 
-`src/orchestration/pipeline.py` 是主流程。  
-`src/services/ai_analysis.py` 只负责把 Top 10 工具词变成建站交付包。  
-`src/output/export_list.py` 只生成单个 Markdown 文件。
+[src/trendtide/orchestration/pipeline.py](src/trendtide/orchestration/pipeline.py) 是主流程。
+[src/trendtide/services/ai_analysis.py](src/trendtide/services/ai_analysis.py) 只负责把 Top 10 工具词变成建站交付包。
+[src/trendtide/output/export_list.py](src/trendtide/output/export_list.py) 只生成单个 Markdown 文件。
 
 ## 工程命令
 
 ```bash
 uv run ruff format .
 uv run ruff check src tests
-python -m unittest discover -s tests
+uv run python -m unittest discover -s tests
 ```
 
 ## 使用节奏
 
-1. 晚上运行一次 `uv run python src/main.py`。
+1. 晚上运行一次 `uv run trendtide`。
 2. 打开当天 Markdown，看 Top 5。
 3. 对最像工具站的词查 SERP、查域名、确认公式。
 4. 直接把 Slug、Title、H1、Core Logic 复制进 Next.js 页面。

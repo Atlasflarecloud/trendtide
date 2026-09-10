@@ -1,49 +1,41 @@
-# 观潮 TrendTide 机会工作台开发索引
+# TrendTide V4 开发索引
 
-项目代码：CHAOXUN-V3
+项目代码：`CHAOXUN-V4`
+定位：个人极简长尾工具词挖掘器
 
-## 当前 SOP
+## 主流程
 
-1. 内置高纯度工具意图词根库作为种子。
-2. 对词根执行 Google Autocomplete 三种扫描：
-   - 词根后空格
-   - 词根前空格
-   - 多词词根中间空格变体
-3. 将词根与联想词送入 Google Trends。
-4. 固定时间范围为 7 天，只读取 Rising。
-5. 过滤平稳或下降词，保留飙升候选。
-6. 先做黑名单、热点词、品牌词和低意图清洗。
-7. 对高分词执行外部信号验证：HN / Product Hunt / GitHub Trending / Sitemap。
-8. 写入本地历史库，记录首次发现、出现次数、状态和备注。
-9. AI 对关键词输出需求、风险、搜索意图、落地建议、变现方式和优先级。
-10. 导出 Excel / CSV / JSON / HTML / Dashboard 机会清单。
+1. 从场景化复合工具词根均匀取样。
+2. 执行 Google Autocomplete 三种查询变体。
+3. 查询 Google Trends 最近 7 天 Rising；`core` 覆盖 CA、AU、NZ、GB、US。
+4. 按 seed、GEO 和 timeframe 复用本地 checkpoint。
+5. 过滤不足三词、品牌导航、非工具意图和边界匹配的黑名单词。
+6. 对短期热点降权，按趋势涨幅与工具意图排序。
+7. 仅将 Top 10 送入 AI；AI 不可用时使用类型化本地交付模板。
+8. 输出 Top 5 单个 Markdown，包含 Slug、Title、H1、核心公式/算法和复核链接。
 
-## 机会评分
+## 代码导航
 
-- Breakout 或高涨幅：提高机会分。
-- 同时来自 Google 联想与 Rising：提高机会分。
-- 工具型、比较决策型、内容型意图分别加权。
-- 命中黑名单、热点词、品牌词或低意图词：直接过滤或大幅降权。
-- HN / Product Hunt / GitHub Trending 命中讨论会提高社区信号分。
-- Sitemap 命中新页面会提高站点前置信号分。
-- 输出域名检查和 Google Trends 复核链接，方便人工快速决策。
+- `src/trendtide/cli/run_cli.py`：CLI 与区域选择。
+- `src/trendtide/config/settings.py`：环境配置与区域预设。
+- `src/trendtide/orchestration/pipeline.py`：主流程与 checkpoint。
+- `src/trendtide/core/`：词根、采集、筛选、清洗与评分。
+- `src/trendtide/services/ai_analysis.py`：AI/本地建站交付包。
+- `src/trendtide/output/export_list.py`：单文件 Markdown 输出。
+- `tests/`：离线单元与回归测试。
 
-## 每日动作
+## 常用命令
 
-1. 先扫少量词根，挑出高分词。
-2. 打开 Google 搜索前 10 结果，看是否已有小站承接。
-3. 如果开启外部验证层，复核社区证据是否真的在讨论问题、求工具或推荐替代方案。
-4. 打开趋势复核链接，看是否是短期新闻、影视、名人或考试热点。
-5. 检查域名是否还有可用组合。
-6. 对高优先级词先做单页、轻工具或内容专题。
+```bash
+uv sync
+uv run trendtide
+uv run trendtide --region nz
+uv run trendtide --geos CA,AU,NZ,GB,US
+uv run ruff format .
+uv run ruff check src tests scripts
+uv run python -m unittest discover -s tests
+```
 
-## 暂不做
+## 明确不做
 
-- Ahrefs 付费 API
-- 用户系统、登录、后台
-- 复杂 Web 看板
-- 需要登录或付费 API 的平台数据
-
-## 输出字段
-
-关键词｜热度涨幅｜主要国家｜新词判定｜来源词根｜机会分｜搜索意图｜需求解释｜风险｜落地建议｜今日验证动作｜变现方式｜域名检查｜趋势复核｜社区信号分｜社区证据｜Sitemap信号分｜Sitemap证据｜热点标签｜热点风险分｜清洗标签｜清洗风险分｜优先级｜趋势区域
+Webhook、团队状态、历史 SQLite 工作台、Dashboard、HN / Product Hunt / GitHub Trending / Sitemap 外部验证、多格式重复导出和报告后二次分析均不属于 V4 主流程。

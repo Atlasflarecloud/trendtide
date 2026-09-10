@@ -13,7 +13,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from output.artifacts import (
+from trendtide.output.artifacts import (
     build_report_dir,
     build_report_prefix,
     latest_report_path,

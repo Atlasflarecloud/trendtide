@@ -1,4 +1,4 @@
-from cli.run_cli import main
+from trendtide.cli.run_cli import main
 
 
 def run() -> None:
@@ -7,4 +7,3 @@ def run() -> None:
 
 if __name__ == "__main__":
     run()
-

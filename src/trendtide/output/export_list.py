@@ -5,9 +5,8 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from config.settings import TREND_GEOS
-from core.filter_v1 import Opportunity
-from output.artifacts import build_report_prefix
+from trendtide.core.filter_v1 import Opportunity
+from trendtide.output.artifacts import build_report_prefix
 
 
 def _escape_cell(value: object) -> str:
@@ -21,7 +20,7 @@ def _keyword_link(opportunity: Opportunity) -> str:
     return f"[{_escape_cell(opportunity.keyword)}]({opportunity.trends_url})"
 
 
-def export_opportunities(opportunities: list[Opportunity]) -> list[Path]:
+def export_opportunities(opportunities: list[Opportunity], *, trend_geos: list[str]) -> list[Path]:
     created_at = datetime.now()
     path = build_report_prefix(created_at).with_suffix(".md")
 
@@ -29,7 +28,7 @@ def export_opportunities(opportunities: list[Opportunity]) -> list[Path]:
         "# TrendTide V4 Top Tool Keywords",
         "",
         f"- Generated: {created_at.strftime('%Y-%m-%d %H:%M:%S')}",
-        f"- Scope: Google Autocomplete -> Google Trends ({'/'.join(TREND_GEOS)}) -> rule filter -> LLM delivery pack",
+        f"- Scope: Google Autocomplete -> Google Trends ({'/'.join(trend_geos)}) -> rule filter -> LLM delivery pack",
         "",
         "| # | Keyword | Score | GEO | Slug | SEO Title | H1 | Core Logic / Formula | Links |",
         "|---:|---|---:|---|---|---|---|---|---|",

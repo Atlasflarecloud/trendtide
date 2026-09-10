@@ -2,24 +2,23 @@
 
 from __future__ import annotations
 
-from config.settings import BLACKLIST_KEYWORDS, HOTSPOT_KEYWORDS
-from core.filter_v1 import Opportunity, priority_from_score
+from trendtide.config.settings import BLACKLIST_KEYWORDS, HOTSPOT_KEYWORDS
+from trendtide.core.filter_v1 import Opportunity, priority_from_score
+from trendtide.core.keyword_matching import compile_keyword_patterns, find_keyword_matches
 
-
-def contains_any(keyword: str, terms: list[str]) -> list[str]:
-    lowered = keyword.lower()
-    return [term for term in terms if term.lower() in lowered]
+BLACKLIST_PATTERNS = compile_keyword_patterns(BLACKLIST_KEYWORDS)
+HOTSPOT_PATTERNS = compile_keyword_patterns(HOTSPOT_KEYWORDS)
 
 
 def apply_quality_rules(opportunities: list[Opportunity]) -> list[Opportunity]:
     filtered: list[Opportunity] = []
 
     for opportunity in opportunities:
-        black_hits = contains_any(opportunity.keyword, BLACKLIST_KEYWORDS)
+        black_hits = find_keyword_matches(opportunity.keyword, BLACKLIST_PATTERNS)
         if black_hits:
             continue
 
-        hotspot_hits = contains_any(opportunity.keyword, HOTSPOT_KEYWORDS)
+        hotspot_hits = find_keyword_matches(opportunity.keyword, HOTSPOT_PATTERNS)
         if hotspot_hits:
             opportunity.hotspot_flags = hotspot_hits
             opportunity.hotspot_risk_score = min(10 + len(hotspot_hits) * 10, 40)

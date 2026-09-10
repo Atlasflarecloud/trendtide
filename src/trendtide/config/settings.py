@@ -18,9 +18,10 @@ def parse_csv_env(name: str, default: Iterable[str]) -> list[str]:
 
 
 TREND_REGION_PRESETS = {
-    "core": ["CA", "AU", "GB", "US"],
+    "core": ["CA", "AU", "NZ", "GB", "US"],
     "ca": ["CA"],
     "au": ["AU"],
+    "nz": ["NZ"],
     "us": ["US"],
     "gb": ["GB"],
 }

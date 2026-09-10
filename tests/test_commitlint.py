@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from devtools.commitlint import lint_commit_message
+from trendtide.devtools.commitlint import lint_commit_message
 
 
 class CommitLintTests(unittest.TestCase):

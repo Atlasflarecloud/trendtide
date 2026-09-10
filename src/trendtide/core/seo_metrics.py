@@ -114,5 +114,7 @@ class KeywordSeoMetrics:
 
         return f"{kgr_text} / {roi_text}"
 
-    def is_commercial_candidate(self, *, cpc_threshold: float = 1.5, kd_threshold: float = 30.0) -> bool:
+    def is_commercial_candidate(
+        self, *, cpc_threshold: float = 1.5, kd_threshold: float = 30.0
+    ) -> bool:
         return self.cpc > cpc_threshold and self.kd is not None and self.kd < kd_threshold

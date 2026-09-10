@@ -6,9 +6,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from core.cleaning import apply_data_cleaning
-from core.filter_v1 import Opportunity, build_opportunities
-from core.trend_crawl import RisingTrend
+from trendtide.core.cleaning import apply_data_cleaning, clean_opportunity
+from trendtide.core.filter_v1 import Opportunity, build_opportunities
+from trendtide.core.keyword_matching import compile_keyword_patterns, find_keyword_matches
+from trendtide.core.trend_crawl import RisingTrend
 
 
 class CleaningTests(unittest.TestCase):
@@ -68,6 +69,27 @@ class CleaningTests(unittest.TestCase):
         self.assertEqual(opportunities[0].source_queries, ["ai studio", "ai image generator"])
         self.assertEqual(opportunities[0].main_countries, ["FR", "DE"])
         self.assertEqual(opportunities[0].heat_growth, 120)
+
+    def test_configured_terms_match_complete_words_only(self) -> None:
+        patterns = compile_keyword_patterns(["war", "ep ", "breaking news"])
+
+        self.assertEqual(find_keyword_matches("war cost calculator", patterns), ["war"])
+        self.assertEqual(find_keyword_matches("episode ep 2 calculator", patterns), ["ep"])
+        self.assertEqual(
+            find_keyword_matches("breaking   news tracker", patterns), ["breaking news"]
+        )
+        self.assertEqual(find_keyword_matches("software cost calculator", patterns), [])
+        self.assertEqual(find_keyword_matches("step calorie calculator", patterns), [])
+
+    def test_blacklist_does_not_drop_substring_collisions(self) -> None:
+        for keyword in ["software cost calculator", "step calorie calculator"]:
+            opportunity = Opportunity(
+                keyword=keyword,
+                heat_growth=100,
+                main_countries=["US"],
+                opportunity_score=50,
+            )
+            self.assertIsNotNone(clean_opportunity(opportunity))
 
 
 if __name__ == "__main__":

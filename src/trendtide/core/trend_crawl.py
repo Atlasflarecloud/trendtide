@@ -6,7 +6,7 @@ import math
 import time
 from dataclasses import dataclass
 
-from config.settings import (
+from trendtide.config.settings import (
     TREND_429_COOLDOWN_SECONDS,
     TREND_GEOS,
     TREND_REQUEST_BACKOFF_FACTOR,

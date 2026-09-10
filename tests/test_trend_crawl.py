@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-import core.trend_crawl as trend_crawl
+import trendtide.core.trend_crawl as trend_crawl
 
 
 class FakeRising:
@@ -55,14 +55,17 @@ class TrendCrawlTests(unittest.TestCase):
         FakeTrendReq.calls = []
         keywords = ["alpha", "beta", "gamma", "delta", "epsilon"]
 
-        with patch.dict(
-            sys.modules,
-            {"pytrends": fake_pkg, "pytrends.request": fake_request},
-        ), patch.object(trend_crawl, "TREND_GEOS", ["DE", "FR"]), patch.object(
-            trend_crawl, "TREND_TIMEFRAME", "now 7-d"
-        ), patch.object(trend_crawl, "TREND_SLEEP_SECONDS", 0), patch.object(
-            trend_crawl, "TREND_429_COOLDOWN_SECONDS", 0
-        ), patch.object(trend_crawl, "TRENDS_ENABLED", True):
+        with (
+            patch.dict(
+                sys.modules,
+                {"pytrends": fake_pkg, "pytrends.request": fake_request},
+            ),
+            patch.object(trend_crawl, "TREND_GEOS", ["DE", "FR"]),
+            patch.object(trend_crawl, "TREND_TIMEFRAME", "now 7-d"),
+            patch.object(trend_crawl, "TREND_SLEEP_SECONDS", 0),
+            patch.object(trend_crawl, "TREND_429_COOLDOWN_SECONDS", 0),
+            patch.object(trend_crawl, "TRENDS_ENABLED", True),
+        ):
             result = trend_crawl.collect_rising_trends(keywords, batch_size=2)
 
         self.assertEqual(

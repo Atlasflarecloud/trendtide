@@ -8,7 +8,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from config.settings import AUTOCOMPLETE_RETRIES, AUTOCOMPLETE_TIMEOUT_SECONDS
+from trendtide.config.settings import AUTOCOMPLETE_RETRIES, AUTOCOMPLETE_TIMEOUT_SECONDS
 
 AUTOCOMPLETE_ENDPOINT = "https://suggestqueries.google.com/complete/search"
 REQUEST_HEADERS = {

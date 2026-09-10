@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import argparse
 
-from config.settings import TREND_REGION_PRESETS
-from orchestration.pipeline import run_pipeline
+from trendtide.config.settings import TREND_REGION_PRESETS
+from trendtide.orchestration.pipeline import run_pipeline
 
 
 def parse_args() -> argparse.Namespace:

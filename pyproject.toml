@@ -20,10 +20,10 @@ dev = [
 ]
 
 [project.scripts]
-trendtide = "main:run"
+trendtide = "trendtide.cli.run_cli:main"
 
 [tool.uv]
-package = false
+package = true
 
 [tool.ruff]
 target-version = "py311"
@@ -36,7 +36,7 @@ select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 ignore = ["E501", "RUF001"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["cli", "config", "core", "orchestration", "output", "services", "storage", "devtools"]
+known-first-party = ["trendtide"]
 
 [tool.ruff.format]
 quote-style = "double"

@@ -6,23 +6,28 @@ import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from config.settings import (
+from trendtide.config.settings import (
     AI_ANALYSIS_TOP_N,
     AUTOCOMPLETE_LIMIT_PER_SEED,
     CACHE_PATH,
     REPORT_TOP_N,
     SEED_SCAN_LIMIT,
     TREND_GEOS,
+    TREND_TIMEFRAME,
     build_ai_client,
 )
-from core.auto_complete import collect_autocomplete_keywords
-from core.cleaning import apply_data_cleaning
-from core.filter_v1 import Opportunity, build_autocomplete_opportunities, build_opportunities
-from core.rules import apply_quality_rules
-from core.seed_words import get_seed_words
-from core.trend_crawl import RisingTrend, collect_rising_trends
-from output.export_list import export_opportunities
-from services.ai_analysis import analyze_opportunities
+from trendtide.core.auto_complete import collect_autocomplete_keywords
+from trendtide.core.cleaning import apply_data_cleaning
+from trendtide.core.filter_v1 import (
+    Opportunity,
+    build_autocomplete_opportunities,
+    build_opportunities,
+)
+from trendtide.core.rules import apply_quality_rules
+from trendtide.core.seed_words import get_seed_words
+from trendtide.core.trend_crawl import RisingTrend, collect_rising_trends
+from trendtide.output.export_list import export_opportunities
+from trendtide.services.ai_analysis import analyze_opportunities
 
 
 @dataclass(slots=True)
@@ -49,9 +54,21 @@ class RunCache:
         data.setdefault("seeds", {})
         return data
 
-    def get_seed(self, seed: str) -> dict | None:
+    def get_seed(
+        self,
+        seed: str,
+        *,
+        trend_geos: list[str],
+        trend_timeframe: str,
+    ) -> dict | None:
         cached = self.data["seeds"].get(seed)
-        return cached if isinstance(cached, dict) and cached.get("complete") else None
+        if not isinstance(cached, dict) or not cached.get("complete"):
+            return None
+        if cached.get("trend_geos") != sorted(set(trend_geos)):
+            return None
+        if cached.get("trend_timeframe") != trend_timeframe:
+            return None
+        return cached
 
     def save_seed(
         self,
@@ -59,9 +76,13 @@ class RunCache:
         *,
         autocomplete_keywords: list[str],
         rising_trends: list[RisingTrend],
+        trend_geos: list[str],
+        trend_timeframe: str,
     ) -> None:
         self.data["seeds"][seed] = {
             "complete": True,
+            "trend_geos": sorted(set(trend_geos)),
+            "trend_timeframe": trend_timeframe,
             "autocomplete_keywords": autocomplete_keywords,
             "rising_trends": [asdict(item) for item in rising_trends],
         }
@@ -99,7 +120,11 @@ def collect_candidates_with_cache(
     rising_trends: list[RisingTrend] = []
 
     for index, seed in enumerate(seeds, start=1):
-        cached = cache.get_seed(seed)
+        cached = cache.get_seed(
+            seed,
+            trend_geos=trend_geos,
+            trend_timeframe=TREND_TIMEFRAME,
+        )
         if cached is not None:
             print(f"[{index}/{len(seeds)}] 跳过已完成词根: {seed}")
             autocomplete_keywords.extend(cached.get("autocomplete_keywords", []))
@@ -116,6 +141,8 @@ def collect_candidates_with_cache(
             seed,
             autocomplete_keywords=seed_autocomplete,
             rising_trends=seed_trends,
+            trend_geos=trend_geos,
+            trend_timeframe=TREND_TIMEFRAME,
         )
         autocomplete_keywords.extend(seed_autocomplete)
         rising_trends.extend(seed_trends)
@@ -161,11 +188,12 @@ def collect_opportunities(*, trend_geos: list[str] | None = None, trend_region: 
 
 
 def run_pipeline(*, trend_geos: list[str] | None = None, trend_region: str = "") -> PipelineResult:
-    opportunities = collect_opportunities(trend_geos=trend_geos, trend_region=trend_region)
+    active_geos = trend_geos or TREND_GEOS
+    opportunities = collect_opportunities(trend_geos=active_geos, trend_region=trend_region)
     ai_targets: list[Opportunity] = opportunities[:AI_ANALYSIS_TOP_N]
     analyzed = analyze_opportunities(build_ai_client(), ai_targets)
     final_items = analyzed[:REPORT_TOP_N]
-    exported_paths = export_opportunities(final_items)
+    exported_paths = export_opportunities(final_items, trend_geos=active_geos)
 
     print("输出完成:")
     for path in exported_paths:

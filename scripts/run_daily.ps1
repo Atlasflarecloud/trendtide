@@ -3,4 +3,4 @@ param(
 )
 
 Set-Location $ProjectRoot
-uv run python src/main.py
+uv run trendtide
