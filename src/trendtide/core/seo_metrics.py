@@ -64,13 +64,13 @@ class KeywordSeoMetrics:
 
     @property
     def kgr(self) -> float | None:
-        if not self.intitle_count or not self.monthly_volume:
+        if self.intitle_count is None or not self.monthly_volume:
             return None
         return self.intitle_count / self.monthly_volume
 
     @property
     def ekgr(self) -> float | None:
-        if not self.intitle_count or not self.monthly_volume or self.kd is None:
+        if self.intitle_count is None or not self.monthly_volume or self.kd is None:
             return None
         return self.intitle_count * (1 + self.kd / 100) / self.monthly_volume
 
@@ -95,24 +95,50 @@ class KeywordSeoMetrics:
         annual_value = self.monthly_volume / 30 * self.click_value_usd * 365
         return ((annual_value / backlink_cost) - 1) * 100
 
+    @property
+    def missing_fields(self) -> list[str]:
+        missing: list[str] = []
+        if self.intitle_count is None:
+            missing.append("intitle_count")
+        if self.monthly_volume is None:
+            missing.append("monthly_volume")
+        if self.kd is None:
+            missing.append("kd")
+        return missing
+
+    @property
+    def is_complete(self) -> bool:
+        return not self.missing_fields
+
+    @property
+    def decision(self) -> str:
+        if not self.is_complete:
+            return "待补"
+        if self.kdroi is not None and self.kdroi < 0:
+            return "谨慎"
+        if (
+            self.kgr is not None
+            and self.ekgr is not None
+            and self.kgr < 0.25
+            and self.ekgr < 0.25
+            and self.kdroi is not None
+            and self.kdroi > 100
+        ):
+            return "优先"
+        return "复核"
+
+    @property
+    def decision_rank(self) -> int:
+        return {"优先": 0, "复核": 1, "待补": 2, "谨慎": 3}[self.decision]
+
     def verdict(self) -> str:
-        if self.kgr is not None and self.kgr < 0.25:
-            kgr_text = "KGR 低"
-        elif self.kgr is not None:
-            kgr_text = "KGR 偏高"
-        else:
-            kgr_text = "KGR 缺失"
-
-        if self.kdroi is not None and self.kdroi > 100:
-            roi_text = "KDROI 优先"
-        elif self.kdroi is not None and self.kdroi >= 0:
-            roi_text = "KDROI 复核"
-        elif self.kdroi is not None:
-            roi_text = "KDROI 偏弱"
-        else:
-            roi_text = "KDROI 缺失"
-
-        return f"{kgr_text} / {roi_text}"
+        if not self.is_complete:
+            return f"待补：{', '.join(self.missing_fields)}"
+        if self.decision == "优先":
+            return "低 KGR/EKGR 且 KDROI > 100%，优先复核并建站。"
+        if self.decision == "谨慎":
+            return "外链成本超过预期点击价值，除非战略卡位，否则换词。"
+        return "指标未同时达到优先阈值，检查 SERP、意图和成本后再决定。"
 
     def is_commercial_candidate(
         self, *, cpc_threshold: float = 1.5, kd_threshold: float = 30.0

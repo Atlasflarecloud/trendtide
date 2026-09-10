@@ -21,6 +21,16 @@ class CliTests(unittest.TestCase):
 
         self.assertEqual(args.geos, "FR,DE")
 
+    def test_seo_metrics_path_is_parsed(self) -> None:
+        with patch.object(
+            sys,
+            "argv",
+            ["trendtide", "--seo-metrics", "reports/metrics.csv"],
+        ):
+            args = parse_args()
+
+        self.assertEqual(args.seo_metrics, "reports/metrics.csv")
+
 
 if __name__ == "__main__":
     unittest.main()

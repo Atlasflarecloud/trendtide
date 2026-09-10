@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass, field
 from urllib.parse import quote_plus
 
 from trendtide.config.settings import MIN_RISING_VALUE
+from trendtide.core.seo_metrics import KeywordSeoMetrics
 from trendtide.core.trend_crawl import RisingTrend
 
 MIN_KEYWORD_WORDS = 3
@@ -35,9 +36,11 @@ class Opportunity:
     priority: str = "中"
     source: str = "google_trends_rising"
     trend_region: str = ""
+    seo_metrics: KeywordSeoMetrics | None = None
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        data = asdict(self)
+        return data
 
 
 def is_valid_rising(value: int | str) -> bool:

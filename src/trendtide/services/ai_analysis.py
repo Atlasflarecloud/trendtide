@@ -204,9 +204,7 @@ def analyze_opportunities(client, opportunities: list[Opportunity]) -> list[Oppo
     if not opportunities:
         return []
 
-    targets = sorted(opportunities, key=lambda item: (-item.opportunity_score, item.keyword))[
-        :AI_ANALYSIS_TOP_N
-    ]
+    targets = opportunities[:AI_ANALYSIS_TOP_N]
     if AI_PROGRESS_ENABLED:
         print(f"AI 建站交付包生成: {len(targets)} 条")
 
