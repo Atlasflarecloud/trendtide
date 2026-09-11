@@ -169,7 +169,7 @@ def export_opportunities(
         "",
         f"- **Generated：** {created_at.strftime('%Y-%m-%d %H:%M:%S')}",
         f"- **Scope：** Google Autocomplete → Google Trends ({'/'.join(trend_geos)}) → 规则筛选 → 人工复核",
-        f"- **Metrics CSV：** `{metrics_path.as_posix()}`（最多 10 个候选）",
+        f"- **Metrics CSV：** `{metrics_path.as_posix()}`（全部 {len(candidates)} 个候选）",
         "",
     ]
 
@@ -182,7 +182,7 @@ def export_opportunities(
                 "> KDROI = ((月搜索量 / 30 × 点击价值 × 365) / 预估外链成本 - 1) × 100%。大于 100% 优先，低于 0 谨慎。",
                 "> 默认点击价值为 $0.1；KD→RD 和外链成本是粗估，不是收益保证。",
                 "",
-                "## Top 5 SEO 决策摘要",
+                "## SEO 决策摘要",
                 "",
                 *_summary_table(opportunities),
                 "",
@@ -193,13 +193,13 @@ def export_opportunities(
             [
                 "> 当前是趋势发现报告，不展示空的 SEO 指标。需要竞争与回报判断时，只填写随附 CSV 后再导入。",
                 "",
-                "## Top 5 趋势候选",
+                "## 趋势候选",
                 "",
                 *_trend_summary_table(opportunities),
                 "",
                 "### 可选：补充 SEO 决策",
                 "",
-                "1. CSV 只包含最多 10 个去重候选；填写 `intitle_count`、`monthly_volume`、`kd`。",
+                "1. CSV 包含全部去重候选；填写 `intitle_count`、`monthly_volume`、`kd`。",
                 "2. `backlink_cost_usd` 可留空使用 KD→RD 粗估；`click_value_usd` 默认 0.1。",
                 f'3. 重新运行：`uv run trendtide --seo-metrics "{metrics_path.as_posix()}"`。',
                 "",

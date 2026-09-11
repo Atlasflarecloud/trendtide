@@ -7,15 +7,14 @@
 3. 请求 Google Trends Rising。
 4. 按 seed、GEO 和 timeframe 使用本地 checkpoint。
 5. 过滤短词、品牌导航、非工具意图和短期热点。
-6. 选择来源多样化的候选池。
-7. 输出 Top 5 趋势 Markdown 和最多 10 条候选的 SEO CSV。
-8. 可选导入人工 SEO 数据并重新排序。
+6. 输出全部规则筛选结果到趋势 Markdown 和 SEO CSV。
+7. 可选导入人工 SEO 数据并重新排序。
 
 ## 代码导航
 
 - `src/trendtide/cli/run_cli.py`：命令行参数和区域选择。
 - `src/trendtide/config/settings.py`：环境变量和默认配置。
-- `src/trendtide/orchestration/pipeline.py`：采集、缓存、候选池和 SEO 重排。
+- `src/trendtide/orchestration/pipeline.py`：采集、缓存、全量输出和 SEO 重排。
 - `src/trendtide/core/`：seed、采集、清洗、过滤和 SEO 指标。
 - `src/trendtide/output/export_list.py`：Markdown 和 CSV 输出。
 - `tests/`：离线单元测试。

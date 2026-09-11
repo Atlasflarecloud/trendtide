@@ -14,8 +14,7 @@ Seed Words
   -> Google Trends Rising
   -> 本地 checkpoint
   -> 工具意图、品牌和热点过滤
-  -> 来源多样化候选池
-  -> Top 5 趋势报告
+  -> 全部筛选结果报告
   -> 可选：人工填写 SEO CSV 后重新排序
 ```
 
@@ -71,7 +70,6 @@ CHAOXUN_MIN_RISING_VALUE=1
 CHAOXUN_TRENDS_ENABLED=true
 
 CHAOXUN_CACHE_PATH="data/trendtide_v4_cache.json"
-CHAOXUN_REPORT_TOP_N=5
 ```
 
 ## 运行

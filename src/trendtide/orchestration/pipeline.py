@@ -9,7 +9,6 @@ from pathlib import Path
 from trendtide.config.settings import (
     AUTOCOMPLETE_LIMIT_PER_SEED,
     CACHE_PATH,
-    REPORT_TOP_N,
     SEED_SCAN_LIMIT,
     TREND_GEOS,
     TREND_TIMEFRAME,
@@ -186,40 +185,6 @@ def collect_opportunities(*, trend_geos: list[str] | None = None, trend_region: 
     return opportunities
 
 
-SEO_CANDIDATE_LIMIT = 10
-MAX_CANDIDATES_PER_SOURCE = 2
-
-
-def select_candidate_pool(
-    opportunities: list[Opportunity],
-    *,
-    limit: int = SEO_CANDIDATE_LIMIT,
-) -> list[Opportunity]:
-    """Keep the strongest candidates without letting one seed dominate."""
-    selected: list[Opportunity] = []
-    deferred: list[Opportunity] = []
-    source_counts: dict[str, int] = {}
-
-    for opportunity in opportunities:
-        source = opportunity.source_query or (
-            opportunity.source_queries[0] if opportunity.source_queries else opportunity.keyword
-        )
-        group = normalize_keyword(source)
-        if source_counts.get(group, 0) >= MAX_CANDIDATES_PER_SOURCE:
-            deferred.append(opportunity)
-            continue
-        selected.append(opportunity)
-        source_counts[group] = source_counts.get(group, 0) + 1
-        if len(selected) == limit:
-            return selected
-
-    for opportunity in deferred:
-        selected.append(opportunity)
-        if len(selected) == limit:
-            break
-    return selected
-
-
 def apply_seo_metrics(
     opportunities: list[Opportunity],
     metrics_by_keyword: dict[str, KeywordSeoMetrics] | None = None,
@@ -259,14 +224,12 @@ def run_pipeline(
 ) -> PipelineResult:
     active_geos = trend_geos or TREND_GEOS
     opportunities = collect_opportunities(trend_geos=active_geos, trend_region=trend_region)
-    candidate_pool = select_candidate_pool(opportunities)
     metrics_by_keyword = load_seo_metrics_csv(seo_metrics_path) if seo_metrics_path else None
-    ranked_targets, matched_metrics = apply_seo_metrics(candidate_pool, metrics_by_keyword)
+    ranked_targets, matched_metrics = apply_seo_metrics(opportunities, metrics_by_keyword)
     if seo_metrics_path:
-        print(f"SEO 指标匹配: {matched_metrics}/{len(candidate_pool)} | 来源: {seo_metrics_path}")
-    final_items = ranked_targets[:REPORT_TOP_N]
+        print(f"SEO 指标匹配: {matched_metrics}/{len(opportunities)} | 来源: {seo_metrics_path}")
     exported_paths = export_opportunities(
-        final_items,
+        ranked_targets,
         trend_geos=active_geos,
         seo_candidate_pool=ranked_targets,
         imported_metrics=metrics_by_keyword,

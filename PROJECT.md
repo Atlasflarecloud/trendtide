@@ -4,7 +4,7 @@
 
 TrendTide V4 是一个个人使用的纯 Python 长尾工具词发现器。
 
-目标不是生成完整的建站方案，而是在一次运行后给出一小批值得人工复核的关键词：
+目标不是生成完整的建站方案，而是在一次运行后给出所有值得人工复核的关键词：
 
 ```text
 Seed Words
@@ -12,8 +12,7 @@ Seed Words
   -> Google Trends Rising
   -> 本地缓存
   -> 规则过滤
-  -> 来源多样化候选池
-  -> Top 5 趋势报告
+  -> 全部筛选结果报告
 ```
 
 ## 2. 边界
@@ -25,7 +24,7 @@ Seed Words
 - Google Trends Rising。
 - GEO、timeframe 和 seed 级别的本地 checkpoint。
 - 工具意图、品牌、黑名单和热点过滤。
-- 来源多样化候选池。
+- 所有通过规则筛选的候选。
 - Markdown 报告。
 - 可选的人工 SEO CSV。
 
@@ -111,7 +110,6 @@ CHAOXUN_MIN_RISING_VALUE=1
 CHAOXUN_TRENDS_ENABLED=true
 
 CHAOXUN_CACHE_PATH="data/trendtide_v4_cache.json"
-CHAOXUN_REPORT_TOP_N=5
 ```
 
 ## 6. 候选筛选

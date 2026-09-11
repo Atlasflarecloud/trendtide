@@ -46,7 +46,6 @@ MIN_RISING_VALUE = int(os.getenv("CHAOXUN_MIN_RISING_VALUE", "1"))
 TRENDS_ENABLED = parse_bool(os.getenv("CHAOXUN_TRENDS_ENABLED", "true"))
 
 CACHE_PATH = os.getenv("CHAOXUN_CACHE_PATH", "data/trendtide_v4_cache.json")
-REPORT_TOP_N = int(os.getenv("CHAOXUN_REPORT_TOP_N", "5"))
 BLACKLIST_KEYWORDS = parse_csv_env(
     "CHAOXUN_BLACKLIST_KEYWORDS",
     [
