@@ -26,7 +26,6 @@ Seed Words
 - 工具意图、品牌、黑名单和热点过滤。
 - 所有通过规则筛选的候选。
 - Markdown 报告。
-- 可选的人工 SEO CSV。
 
 ### 删除
 
@@ -48,8 +47,7 @@ uv run trendtide
 生成：
 
 ```text
-reports/<YYYY-MM-DD>/<HH-MM-SS>/<HH-MM-SS>_trendtide_v4_top_tools.md
-reports/<YYYY-MM-DD>/<HH-MM-SS>/<HH-MM-SS>_trendtide_v4_top_tools_seo_metrics.csv
+reports/<YYYY-MM-DD>/<HH-MM-SS>/<HH-MM-SS>_trendtide_v4.md
 ```
 
 报告字段：
@@ -73,23 +71,7 @@ reports/<YYYY-MM-DD>/<HH-MM-SS>/<HH-MM-SS>_trendtide_v4_top_tools_seo_metrics.cs
 - Core Logic / Formula
 - AI 生成内容
 
-## 4. 人工 SEO 数据
-
-CSV 是可选输入，最多保留 10 个候选：
-
-```text
-keyword,intitle_count,monthly_volume,kd,backlink_cost_usd,click_value_usd
-```
-
-填写后重新运行：
-
-```bash
-uv run trendtide --seo-metrics "reports/..._seo_metrics.csv"
-```
-
-KGR、EKGR、KDROI 和外链成本估算仅用于辅助比较，不代表真实搜索量、排名难度或收益。
-
-## 5. 配置
+## 4. 配置
 
 核心配置位于 `src/trendtide/config/settings.py`。
 
@@ -112,7 +94,7 @@ CHAOXUN_TRENDS_ENABLED=true
 CHAOXUN_CACHE_PATH="data/trendtide_v4_cache.json"
 ```
 
-## 6. 候选筛选
+## 5. 候选筛选
 
 默认要求：
 
@@ -144,7 +126,7 @@ solver
 
 热点词会被降权或标记风险，而不是伪装成稳定机会。
 
-## 7. 目录
+## 6. 目录
 
 ```text
 trendtide/
@@ -164,15 +146,14 @@ trendtide/
   tests/
 ```
 
-## 8. 限制
+## 7. 限制
 
 - Google Autocomplete 和 Google Trends 可能受网络、地区和限流影响。
 - Rising 值是趋势信号，不等于真实搜索量。
 - 本地缓存不是长期趋势数据库。
-- SEO 指标需要人工从外部工具收集。
 - 医学、金融、法规和地区价格类词必须人工核验来源、版本、单位和免责声明。
 
-## 9. 推荐用法
+## 8. 推荐用法
 
 1. 运行脚本并打开当天 Markdown。
 2. 只挑一个最像真实工具需求的词。

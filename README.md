@@ -14,15 +14,13 @@ Seed Words
   -> Google Trends Rising
   -> 本地 checkpoint
   -> 工具意图、品牌和热点过滤
-  -> 全部筛选结果报告
-  -> 可选：人工填写 SEO CSV 后重新排序
+  -> 全部筛选结果 Markdown 报告
 ```
 
 每次运行生成：
 
 ```text
-reports/<YYYY-MM-DD>/<HH-MM-SS>/<HH-MM-SS>_trendtide_v4_top_tools.md
-reports/<YYYY-MM-DD>/<HH-MM-SS>/<HH-MM-SS>_trendtide_v4_top_tools_seo_metrics.csv
+reports/<YYYY-MM-DD>/<HH-MM-SS>/<HH-MM-SS>_trendtide_v4.md
 ```
 
 Markdown 报告包含：
@@ -85,22 +83,6 @@ uv run trendtide --region nz
 uv run trendtide --geos CA,AU,NZ,GB,US
 ```
 
-如果要加入人工 SEO 数据，可以填写报告旁边的 CSV：
-
-- `intitle_count`
-- `monthly_volume`
-- `kd`
-- `backlink_cost_usd`（可选）
-- `click_value_usd`（可选）
-
-然后重新运行：
-
-```bash
-uv run trendtide --seo-metrics "reports/..._seo_metrics.csv"
-```
-
-SEO 指标只是人工决策辅助，不是事实来源，也不是收益预测。
-
 ## 目录
 
 ```text
@@ -117,7 +99,6 @@ src/
       rules.py
       seed_words.py
       seo_metrics.py
-      seo_metrics_csv.py
       trend_crawl.py
     orchestration/pipeline.py
     output/

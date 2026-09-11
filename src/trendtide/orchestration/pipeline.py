@@ -22,8 +22,6 @@ from trendtide.core.filter_v1 import (
 )
 from trendtide.core.rules import apply_quality_rules
 from trendtide.core.seed_words import get_seed_words
-from trendtide.core.seo_metrics import KeywordSeoMetrics
-from trendtide.core.seo_metrics_csv import load_seo_metrics_csv, normalize_keyword
 from trendtide.core.trend_crawl import RisingTrend, collect_rising_trends
 from trendtide.output.export_list import export_opportunities
 
@@ -185,54 +183,16 @@ def collect_opportunities(*, trend_geos: list[str] | None = None, trend_region: 
     return opportunities
 
 
-def apply_seo_metrics(
-    opportunities: list[Opportunity],
-    metrics_by_keyword: dict[str, KeywordSeoMetrics] | None = None,
-) -> tuple[list[Opportunity], int]:
-    available = metrics_by_keyword or {}
-    matched = 0
-
-    for opportunity in opportunities:
-        metric = available.get(normalize_keyword(opportunity.keyword))
-        if metric is None:
-            metric = KeywordSeoMetrics(keyword=opportunity.keyword)
-        else:
-            matched += 1
-        opportunity.seo_metrics = metric
-
-    if metrics_by_keyword is None:
-        return opportunities, matched
-
-    return (
-        sorted(
-            opportunities,
-            key=lambda item: (
-                item.seo_metrics.decision_rank if item.seo_metrics else 2,
-                -item.opportunity_score,
-                item.keyword,
-            ),
-        ),
-        matched,
-    )
-
-
 def run_pipeline(
     *,
     trend_geos: list[str] | None = None,
     trend_region: str = "",
-    seo_metrics_path: str | Path | None = None,
 ) -> PipelineResult:
     active_geos = trend_geos or TREND_GEOS
     opportunities = collect_opportunities(trend_geos=active_geos, trend_region=trend_region)
-    metrics_by_keyword = load_seo_metrics_csv(seo_metrics_path) if seo_metrics_path else None
-    ranked_targets, matched_metrics = apply_seo_metrics(opportunities, metrics_by_keyword)
-    if seo_metrics_path:
-        print(f"SEO 指标匹配: {matched_metrics}/{len(opportunities)} | 来源: {seo_metrics_path}")
     exported_paths = export_opportunities(
-        ranked_targets,
+        opportunities,
         trend_geos=active_geos,
-        seo_candidate_pool=ranked_targets,
-        imported_metrics=metrics_by_keyword,
     )
 
     print("输出完成:")

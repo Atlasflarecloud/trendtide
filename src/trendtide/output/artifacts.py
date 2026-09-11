@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 REPORTS_ROOT = Path("reports")
-REPORT_PREFIX = "trendtide_v4_top_tools"
+REPORT_PREFIX = "trendtide_v4"
 
 
 def build_report_dir(created_at: datetime | None = None) -> Path:
